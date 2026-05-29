@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-class TimelineController {
+class TimelineController extends ChangeNotifier {
   List<String> categories = [
     'Vulcanic',
     'Glacial',
@@ -17,6 +17,11 @@ class TimelineController {
     start: DateTime(2024, 1, 1, 0, 0, 0),
     end: DateTime(2024, 1, 2, 0, 0, 0),
   );
+
+  void updateCurrentTimeView(DateTimeRange newTimeView) {
+    currentTimeView = newTimeView;
+    notifyListeners();
+  }
 
   List<Map<String, String>> events = [
     {
@@ -39,6 +44,13 @@ class TimelineController {
       'EndDate': '2024-01-01 11:00:00',
       'Description': 'Description of Event 3',
       'Category': 'Tropical',
+    },
+    {
+      'Name': 'Event 4',
+      'StartDate': '2024-01-02 06:00:00',
+      'EndDate': '2024-01-02 07:00:00',
+      'Description': 'Description of Event 4',
+      'Category': 'Vulcanic',
     },
   ];
 
