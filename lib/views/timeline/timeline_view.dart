@@ -9,6 +9,8 @@ class TimelineView extends StatelessWidget {
     final timelineController = TimelineController();
     final verticalController = ScrollController();
     final horizontalController = ScrollController();
+    const timelineWidth = 1600.0;
+    const eventHeight = 50.0;
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -51,19 +53,58 @@ class TimelineView extends StatelessWidget {
                             scrollDirection: Axis.horizontal,
                             controller: horizontalController,
                             child: SizedBox(
-                              width: 1600,
+                              width: timelineWidth,
                               height: 150,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
                                   color: Colors.grey.shade100,
                                 ),
-                                child: const Align(
+                                child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
-                                    child: Text('Timeline content'),
+                                    child: Stack(
+                                      children: [
+                                        for (var event
+                                            in timelineController.getEventsForRow(category))
+                                          Builder(
+                                            builder: (context) {
+                                              final start =
+                                                  DateTime.parse(event['StartDate']!);
+                                              final end =
+                                                  DateTime.parse(event['EndDate']!);
+                                              final clamped =
+                                                  timelineController.clampToView(
+                                                start,
+                                                end,
+                                              );
+                                              final left =
+                                                  timelineController.positionFor(
+                                                clamped.start,
+                                                timelineWidth,
+                                              );
+                                              final width =
+                                                  timelineController.widthFor(
+                                                clamped.start,
+                                                clamped.end,
+                                                timelineWidth,
+                                              );
+
+                                              return Positioned(
+                                                left: left,
+                                                top: (150 - eventHeight) / 2,
+                                                child: SizedBox(
+                                                  width: width,
+                                                  height: eventHeight,
+                                                  child: EventWidget(event: event),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -78,6 +119,31 @@ class TimelineView extends StatelessWidget {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class EventWidget extends StatelessWidget {
+  const EventWidget({super.key, this.event});
+
+  final Map<String, String>? event;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 50,
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.blueAccent,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        event?['Name'] ?? 'Unknown Event',
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
