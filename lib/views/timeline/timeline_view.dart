@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
@@ -9,7 +11,7 @@ class TimelineView extends StatelessWidget {
     final timelineController = TimelineController();
     final verticalController = ScrollController();
     final horizontalController = ScrollController();
-    const timelineWidth = 1600.0;
+    const minTimelineWidth = 1600.0;
     const eventHeight = 50.0;
 
     return Align(
@@ -45,71 +47,80 @@ class TimelineView extends StatelessWidget {
                       ),
                       const VerticalDivider(width: 1),
                       Expanded(
-                        child: Scrollbar(
-                          controller: horizontalController,
-                          thumbVisibility: true,
-                          notificationPredicate: (n) => n.depth == 1,
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            controller: horizontalController,
-                            child: SizedBox(
-                              width: timelineWidth,
-                              height: 150,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                    ),
-                                    child: Stack(
-                                      children: [
-                                        for (var event
-                                            in timelineController.getEventsForRow(category))
-                                          Builder(
-                                            builder: (context) {
-                                              final start =
-                                                  DateTime.parse(event['StartDate']!);
-                                              final end =
-                                                  DateTime.parse(event['EndDate']!);
-                                              final clamped =
-                                                  timelineController.clampToView(
-                                                start,
-                                                end,
-                                              );
-                                              final left =
-                                                  timelineController.positionFor(
-                                                clamped.start,
-                                                timelineWidth,
-                                              );
-                                              final width =
-                                                  timelineController.widthFor(
-                                                clamped.start,
-                                                clamped.end,
-                                                timelineWidth,
-                                              );
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final timelineWidth =
+                                math.max(minTimelineWidth, constraints.maxWidth);
 
-                                              return Positioned(
-                                                left: left,
-                                                top: (150 - eventHeight) / 2,
-                                                child: SizedBox(
-                                                  width: width,
-                                                  height: eventHeight,
-                                                  child: EventWidget(event: event),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                      ],
+                            return Scrollbar(
+                              controller: horizontalController,
+                              thumbVisibility: true,
+                              notificationPredicate: (n) => n.depth == 1,
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                controller: horizontalController,
+                                child: SizedBox(
+                                  width: timelineWidth,
+                                  height: 150,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade100,
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        child: Stack(
+                                          children: [
+                                            for (var event
+                                                in timelineController.getEventsForRow(category))
+                                              Builder(
+                                                builder: (context) {
+                                                  final start = DateTime.parse(
+                                                    event['StartDate']!,
+                                                  );
+                                                  final end = DateTime.parse(
+                                                    event['EndDate']!,
+                                                  );
+                                                  final clamped =
+                                                      timelineController.clampToView(
+                                                    start,
+                                                    end,
+                                                  );
+                                                  final left =
+                                                      timelineController.positionFor(
+                                                    clamped.start,
+                                                    timelineWidth,
+                                                  );
+                                                  final width =
+                                                      timelineController.widthFor(
+                                                    clamped.start,
+                                                    clamped.end,
+                                                    timelineWidth,
+                                                  );
+
+                                                  return Positioned(
+                                                    left: left,
+                                                    top: (150 - eventHeight) / 2,
+                                                    child: SizedBox(
+                                                      width: width,
+                                                      height: eventHeight,
+                                                      child: EventWidget(event: event),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ),
                     ],
