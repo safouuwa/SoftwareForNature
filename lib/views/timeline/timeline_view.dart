@@ -70,8 +70,40 @@ class TimelineView extends StatelessWidget {
     final year = value.year.toString().padLeft(4, '0');
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
+    final hour = value.hour.toString().padLeft(2, '0');
+    final minute = value.minute.toString().padLeft(2, '0');
 
-    return '$year-$month-$day';
+    return '$year-$month-$day $hour:$minute';
+  }
+
+  String _formatHour(DateTime value) {
+    return value.hour.toString().padLeft(2, '0');
+  }
+
+  List<DateTime> _buildHourTicks(DateTimeRange range) {
+    var tick = DateTime(
+      range.start.year,
+      range.start.month,
+      range.start.day,
+      range.start.hour,
+    );
+
+    if (tick.isBefore(range.start)) {
+      tick = tick.add(const Duration(hours: 1));
+    }
+
+    final ticks = <DateTime>[];
+
+    while (tick.isBefore(range.end)) {
+      ticks.add(tick);
+      tick = tick.add(const Duration(hours: 1));
+    }
+
+    if (ticks.isEmpty) {
+      ticks.add(range.start);
+    }
+
+    return ticks;
   }
 
   void _shiftTimeView(TimelineController controller, int days) {
@@ -144,6 +176,55 @@ class TimelineView extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+              final ticks =
+                _buildHourTicks(timelineController.currentTimeView);
+                final timelineWidth =
+                    math.max(minTimelineWidth, constraints.maxWidth - 161);
+                final availableWidth = math.max(0.0, timelineWidth - 24);
+                final segmentWidth = availableWidth / ticks.length;
+
+                return SizedBox(
+                  height: 26,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 160),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          controller: horizontalController,
+                          child: SizedBox(
+                            width: timelineWidth,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Row(
+                                children: [
+                                  for (final tick in ticks)
+                                    SizedBox(
+                                      width: segmentWidth,
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          _formatHour(tick),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             
             Expanded(

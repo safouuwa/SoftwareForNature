@@ -37,8 +37,14 @@ class TimelineController extends ChangeNotifier {
   }
 
   void updateBaseTimeView(DateTimeRange newBaseView) {
-    baseTimeView = _clampRangeTo(newBaseView, fullTimeRange);
-    currentTimeView = _clampRangeTo(currentTimeView, baseTimeView);
+    final previousBase = baseTimeView;
+    baseTimeView = newBaseView;
+    final delta = baseTimeView.start.difference(previousBase.start);
+    final shiftedCurrent = DateTimeRange(
+      start: currentTimeView.start.add(delta),
+      end: currentTimeView.end.add(delta),
+    );
+    currentTimeView = _clampRangeTo(shiftedCurrent, baseTimeView);
     notifyListeners();
   }
 
@@ -72,7 +78,6 @@ class TimelineController extends ChangeNotifier {
     }
 
     fullTimeRange = DateTimeRange(start: minStart, end: maxEnd);
-    baseTimeView = _clampRangeTo(baseTimeView, fullTimeRange);
     currentTimeView = _clampRangeTo(currentTimeView, baseTimeView);
   }
 
@@ -131,6 +136,13 @@ class TimelineController extends ChangeNotifier {
   }
 
   List<Map<String, String>> events = [
+    {
+      'Name': 'Event 0',
+      'StartDate': '2024-01-01 00:00:00',
+      'EndDate': '2024-01-01 05:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+    },
     {
       'Name': 'Event 1',
       'StartDate': '2024-01-01 06:00:00',
