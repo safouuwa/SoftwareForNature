@@ -21,13 +21,24 @@ class TimelineController extends ChangeNotifier {
     end: DateTime(2024, 1, 2, 0, 0, 0),
   );
 
+  DateTimeRange baseTimeView = DateTimeRange(
+    start: DateTime(2024, 1, 1, 0, 0, 0),
+    end: DateTime(2024, 1, 2, 0, 0, 0),
+  );
+
   DateTimeRange fullTimeRange = DateTimeRange(
     start: DateTime(2024, 1, 1, 0, 0, 0),
     end: DateTime(2024, 1, 2, 0, 0, 0),
   );
 
   void updateCurrentTimeView(DateTimeRange newTimeView) {
-    currentTimeView = _clampRangeToFull(newTimeView);
+    currentTimeView = _clampRangeTo(newTimeView, baseTimeView);
+    notifyListeners();
+  }
+
+  void updateBaseTimeView(DateTimeRange newBaseView) {
+    baseTimeView = _clampRangeTo(newBaseView, fullTimeRange);
+    currentTimeView = _clampRangeTo(currentTimeView, baseTimeView);
     notifyListeners();
   }
 
@@ -56,21 +67,19 @@ class TimelineController extends ChangeNotifier {
     }
 
     if (minStart == null || maxEnd == null) {
-      fullTimeRange = currentTimeView;
+      fullTimeRange = baseTimeView;
       return;
     }
 
     fullTimeRange = DateTimeRange(start: minStart, end: maxEnd);
-    currentTimeView = _clampRangeToFull(currentTimeView);
+    baseTimeView = _clampRangeTo(baseTimeView, fullTimeRange);
+    currentTimeView = _clampRangeTo(currentTimeView, baseTimeView);
   }
 
-  DateTimeRange _clampRangeToFull(DateTimeRange range) {
-    final start = range.start.isBefore(fullTimeRange.start)
-        ? fullTimeRange.start
-        : range.start;
-    final end = range.end.isAfter(fullTimeRange.end)
-        ? fullTimeRange.end
-        : range.end;
+  DateTimeRange _clampRangeTo(DateTimeRange range, DateTimeRange bounds) {
+    final start =
+        range.start.isBefore(bounds.start) ? bounds.start : range.start;
+    final end = range.end.isAfter(bounds.end) ? bounds.end : range.end;
 
     if (end.isBefore(start)) {
       return DateTimeRange(start: start, end: start);
@@ -79,36 +88,46 @@ class TimelineController extends ChangeNotifier {
     return DateTimeRange(start: start, end: end);
   }
 
-  double positionForRange(DateTime start, double width) {
-    final fullDurationMs =
-        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
-    final offsetMs = start.difference(fullTimeRange.start).inMilliseconds.toDouble();
+  double positionForRangeIn(
+    DateTime start,
+    DateTimeRange range,
+    double width,
+  ) {
+    final durationMs =
+        range.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final offsetMs = start.difference(range.start).inMilliseconds.toDouble();
 
-    return (offsetMs / fullDurationMs) * width;
+    return (offsetMs / durationMs) * width;
   }
 
-  double widthForRange(DateTime start, DateTime end, double width) {
-    final fullDurationMs =
-        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+  double widthForRangeIn(
+    DateTime start,
+    DateTime end,
+    DateTimeRange range,
+    double width,
+  ) {
+    final durationMs =
+        range.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
     final rangeDurationMs = end.difference(start).inMilliseconds.toDouble();
-    final rangeWidth = (rangeDurationMs / fullDurationMs) * width;
+    final rangeWidth = (rangeDurationMs / durationMs) * width;
 
     return math.max(rangeWidth, 12);
   }
 
-  DateTimeRange rangeFromPixels({
+  DateTimeRange rangeFromPixelsIn({
     required double leftPx,
     required double widthPx,
     required double totalWidth,
+    required DateTimeRange range,
   }) {
-    final fullDurationMs =
-        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
-    final startMs = (leftPx / totalWidth) * fullDurationMs;
-    final endMs = ((leftPx + widthPx) / totalWidth) * fullDurationMs;
-    final start = fullTimeRange.start.add(Duration(milliseconds: startMs.round()));
-    final end = fullTimeRange.start.add(Duration(milliseconds: endMs.round()));
+    final durationMs =
+        range.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final startMs = (leftPx / totalWidth) * durationMs;
+    final endMs = ((leftPx + widthPx) / totalWidth) * durationMs;
+    final start = range.start.add(Duration(milliseconds: startMs.round()));
+    final end = range.start.add(Duration(milliseconds: endMs.round()));
 
-    return _clampRangeToFull(DateTimeRange(start: start, end: end));
+    return _clampRangeTo(DateTimeRange(start: start, end: end), range);
   }
 
   List<Map<String, String>> events = [
@@ -116,6 +135,34 @@ class TimelineController extends ChangeNotifier {
       'Name': 'Event 1',
       'StartDate': '2024-01-01 06:00:00',
       'EndDate': '2024-01-01 07:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+    },
+    {
+      'Name': 'Event 2.1',
+      'StartDate': '2024-01-01 06:00:00',
+      'EndDate': '2024-01-01 07:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Glacial',
+    },
+    {
+      'Name': 'Event 1/2',
+      'StartDate': '2024-01-01 06:10:00',
+      'EndDate': '2024-01-01 07:10:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+    },
+    {
+      'Name': 'Event 1/3',
+      'StartDate': '2024-01-01 06:30:00',
+      'EndDate': '2024-01-01 07:30:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+    },
+    {
+      'Name': 'Event 1/4',
+      'StartDate': '2024-01-01 07:15:00',
+      'EndDate': '2024-01-01 08:30:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
     },
