@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class TimelineController extends ChangeNotifier {
+  TimelineController() {
+    rebuildFullTimeRange();
+  }
   List<String> categories = [
     'Vulcanic',
     'Glacial',
@@ -18,9 +21,94 @@ class TimelineController extends ChangeNotifier {
     end: DateTime(2024, 1, 2, 0, 0, 0),
   );
 
+  DateTimeRange fullTimeRange = DateTimeRange(
+    start: DateTime(2024, 1, 1, 0, 0, 0),
+    end: DateTime(2024, 1, 2, 0, 0, 0),
+  );
+
   void updateCurrentTimeView(DateTimeRange newTimeView) {
-    currentTimeView = newTimeView;
+    currentTimeView = _clampRangeToFull(newTimeView);
     notifyListeners();
+  }
+
+  void rebuildFullTimeRange() {
+    DateTime? minStart;
+    DateTime? maxEnd;
+
+    for (final event in events) {
+      final startRaw = event['StartDate'];
+      final endRaw = event['EndDate'];
+
+      if (startRaw == null || endRaw == null) {
+        continue;
+      }
+
+      final start = DateTime.parse(startRaw);
+      final end = DateTime.parse(endRaw);
+
+      if (minStart == null || start.isBefore(minStart)) {
+        minStart = start;
+      }
+
+      if (maxEnd == null || end.isAfter(maxEnd)) {
+        maxEnd = end;
+      }
+    }
+
+    if (minStart == null || maxEnd == null) {
+      fullTimeRange = currentTimeView;
+      return;
+    }
+
+    fullTimeRange = DateTimeRange(start: minStart, end: maxEnd);
+    currentTimeView = _clampRangeToFull(currentTimeView);
+  }
+
+  DateTimeRange _clampRangeToFull(DateTimeRange range) {
+    final start = range.start.isBefore(fullTimeRange.start)
+        ? fullTimeRange.start
+        : range.start;
+    final end = range.end.isAfter(fullTimeRange.end)
+        ? fullTimeRange.end
+        : range.end;
+
+    if (end.isBefore(start)) {
+      return DateTimeRange(start: start, end: start);
+    }
+
+    return DateTimeRange(start: start, end: end);
+  }
+
+  double positionForRange(DateTime start, double width) {
+    final fullDurationMs =
+        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final offsetMs = start.difference(fullTimeRange.start).inMilliseconds.toDouble();
+
+    return (offsetMs / fullDurationMs) * width;
+  }
+
+  double widthForRange(DateTime start, DateTime end, double width) {
+    final fullDurationMs =
+        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final rangeDurationMs = end.difference(start).inMilliseconds.toDouble();
+    final rangeWidth = (rangeDurationMs / fullDurationMs) * width;
+
+    return math.max(rangeWidth, 12);
+  }
+
+  DateTimeRange rangeFromPixels({
+    required double leftPx,
+    required double widthPx,
+    required double totalWidth,
+  }) {
+    final fullDurationMs =
+        fullTimeRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final startMs = (leftPx / totalWidth) * fullDurationMs;
+    final endMs = ((leftPx + widthPx) / totalWidth) * fullDurationMs;
+    final start = fullTimeRange.start.add(Duration(milliseconds: startMs.round()));
+    final end = fullTimeRange.start.add(Duration(milliseconds: endMs.round()));
+
+    return _clampRangeToFull(DateTimeRange(start: start, end: end));
   }
 
   List<Map<String, String>> events = [
