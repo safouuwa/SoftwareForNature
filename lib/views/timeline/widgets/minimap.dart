@@ -242,7 +242,7 @@ class _HandleGrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Container(
-        width: 4,
+        width: 6,
         height: 30,
         decoration: BoxDecoration(
           color: Colors.redAccent,
