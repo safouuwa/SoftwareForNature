@@ -69,6 +69,7 @@ class _MinimapEvents extends StatelessWidget {
         events: controller.events,
         categories: controller.categories,
         viewRange: controller.baseTimeView,
+        controller: controller,
       ),
     );
   }
@@ -79,11 +80,13 @@ class _MinimapEventsPainter extends CustomPainter {
     required this.events,
     required this.categories,
     required this.viewRange,
+    required this.controller,
   });
 
   final List<Map<String, String>> events;
   final List<String> categories;
   final DateTimeRange viewRange;
+  final TimelineController controller;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -131,6 +134,12 @@ class _MinimapEventsPainter extends CustomPainter {
         math.max(2, right - left),
         rowHeight * 0.6,
       );
+
+      paint..color = controller.getGroupForEvent(event)?['Color'] == 'blue'
+          ? Colors.blueAccent.withValues(alpha: 0.35)
+          : controller.getGroupForEvent(event)?['Color'] == 'green'
+              ? Colors.greenAccent.withValues(alpha: 0.35)
+              : Colors.redAccent.withValues(alpha: 0.35);
 
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(4)),

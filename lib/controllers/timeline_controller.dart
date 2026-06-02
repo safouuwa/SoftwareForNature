@@ -16,6 +16,24 @@ class TimelineController extends ChangeNotifier {
     'Volcanic',
   ];
 
+  List<Map<String, String>> groups = [
+    {'Name': 'Group 1', 'Description': 'Description of Group 1', 'Color': 'blue'},
+    {'Name': 'Group 2', 'Description': 'Description of Group 2', 'Color': 'green'},
+    {'Name': 'Group 3', 'Description': 'Description of Group 3', 'Color': 'red'},
+  ];
+
+  Map<String, String>? getGroupForEvent(Map<String, String> event) {
+    final groupName = event['Group'];
+    if (groupName == null) {
+      return null;
+    }
+
+    return groups.firstWhere(
+      (group) => group['Name'] == groupName,
+      orElse: () => {'Name': groupName, 'Description': '', 'Color': 'blue'},
+    );
+  }
+
   DateTimeRange currentTimeView = DateTimeRange(
     start: DateTime(2024, 1, 1, 0, 0, 0),
     end: DateTime(2024, 1, 2, 0, 0, 0),
@@ -142,6 +160,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 05:00:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
+      'Group': 'Group 1',
     },
     {
       'Name': 'Event 1',
@@ -149,6 +168,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 07:00:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
+      'Group': 'Group 2',
     },
     {
       'Name': 'Event 2.1',
@@ -156,6 +176,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 07:00:00',
       'Description': 'Description of Event 1',
       'Category': 'Glacial',
+      'Group': 'Group 2',
     },
     {
       'Name': 'Event 1/2',
@@ -163,6 +184,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 07:10:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
+      'Group': 'Group 1',
     },
     {
       'Name': 'Event 1/3',
@@ -170,6 +192,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 07:30:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
+      'Group': 'Group 1',
     },
     {
       'Name': 'Event 1/4',
@@ -177,6 +200,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 08:30:00',
       'Description': 'Description of Event 1',
       'Category': 'Vulcanic',
+      'Group': 'Group 1',
     },
     {
       'Name': 'Event 2',
@@ -184,6 +208,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 09:30:00',
       'Description': 'Description of Event 2',
       'Category': 'Glacial',
+      'Group': 'Group 2',
     },
     {
       'Name': 'Event 3',
@@ -191,6 +216,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-01 11:00:00',
       'Description': 'Description of Event 3',
       'Category': 'Tropical',
+      'Group': 'Group 3',
     },
     {
       'Name': 'Event 4',
@@ -198,6 +224,7 @@ class TimelineController extends ChangeNotifier {
       'EndDate': '2024-01-02 07:00:00',
       'Description': 'Description of Event 4',
       'Category': 'Vulcanic',
+      'Group': 'Group 1',
     },
   ];
 

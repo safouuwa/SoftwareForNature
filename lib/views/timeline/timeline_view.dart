@@ -102,25 +102,45 @@ class TimelineView extends StatelessWidget {
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final minimapWidth =
-                      math.min(constraints.maxWidth, 250.0);
-
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: minimapWidth,
-                      child: TimelineMinimap(
-                        controller: timelineController,
-                        height: minimapHeight,
-                      ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final minimapWidth =
+                          math.min(constraints.maxWidth, 250.0);
+                
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: minimapWidth,
+                          child: TimelineMinimap(
+                            controller: timelineController,
+                            height: minimapHeight,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Spacer(),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: SizedBox(
+                    width: 200,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final group in timelineController.groups)
+                          GroupWidget(group: group),
+                      ],
                     ),
-                  );
-                },
-              ),
+                  ),
+                )
+              ],
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -338,6 +358,7 @@ class TimelineView extends StatelessWidget {
                                                                     height: eventHeight,
                                                                     child: EventWidget(
                                                                       event: event,
+                                                                      group: timelineController.getGroupForEvent(event),
                                                                     ),
                                                                   ),
                                                                 );
@@ -398,9 +419,10 @@ class _EventLaneEntry {
 
 
 class EventWidget extends StatelessWidget {
-  const EventWidget({super.key, this.event});
+  const EventWidget({super.key, this.event, this.group});
 
   final Map<String, String>? event;
+  final Map<String, String>? group;
 
   @override
   Widget build(BuildContext context) {
@@ -408,12 +430,45 @@ class EventWidget extends StatelessWidget {
       height: 50,
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.blueAccent,
+      decoration: BoxDecoration( //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+        color: group?['Color'] == 'blue'
+            ? Colors.blueAccent
+            : group?['Color'] == 'green'
+                ? Colors.greenAccent
+                : Colors.redAccent,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         event?['Name'] ?? 'Unknown Event',
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+
+
+class GroupWidget extends StatelessWidget {
+  const GroupWidget({super.key, this.group});
+
+  final Map<String, String>? group;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 35,
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration( //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+        color: group?['Color'] == 'blue'
+            ? Colors.blueAccent
+            : group?['Color'] == 'green'
+                ? Colors.greenAccent
+                : Colors.redAccent,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        group?['Name'] ?? 'Unknown Group',
         style: const TextStyle(color: Colors.white, fontSize: 12),
         overflow: TextOverflow.ellipsis,
       ),
