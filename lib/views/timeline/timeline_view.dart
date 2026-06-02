@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
+import 'widgets/widgets.dart';
 
 class TimelineView extends StatelessWidget {
   const TimelineView({super.key});
+
 
   List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
     final parsed = <_EventTime>[];
@@ -76,44 +78,6 @@ class TimelineView extends StatelessWidget {
     return '$year-$month-$day $hour:$minute';
   }
 
-  String _formatHour(DateTime value) {
-    return value.hour.toString().padLeft(2, '0');
-  }
-
-  List<DateTime> _buildHourTicks(DateTimeRange range) {
-    var tick = DateTime(
-      range.start.year,
-      range.start.month,
-      range.start.day,
-      range.start.hour,
-    );
-
-    if (tick.isBefore(range.start)) {
-      tick = tick.add(const Duration(hours: 1));
-    }
-
-    final ticks = <DateTime>[];
-
-    while (tick.isBefore(range.end)) {
-      ticks.add(tick);
-      tick = tick.add(const Duration(hours: 1));
-    }
-
-    if (ticks.isEmpty) {
-      ticks.add(range.start);
-    }
-
-    return ticks;
-  }
-
-  void _shiftTimeView(TimelineController controller, int days) {
-    controller.updateBaseTimeView(
-      DateTimeRange(
-        start: controller.baseTimeView.start.add(Duration(days: days)),
-        end: controller.baseTimeView.end.add(Duration(days: days)),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +89,8 @@ class TimelineView extends StatelessWidget {
     const minimapHeight = 80.0;
     const rowBaseHeight = 150.0;
 
+    final activePreset = guessPreset(timelineController.currentTimeView);
+
     return Align(
       alignment: Alignment.bottomCenter,
       child: SizedBox(
@@ -132,6 +98,19 @@ class TimelineView extends StatelessWidget {
         width: MediaQuery.sizeOf(context).width,
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TimeRangeSelector(
+                  initialAnchor: timelineController.currentTimeView.start,
+                  initialPreset:
+                      guessPreset(timelineController.currentTimeView),
+                  onChange: (anchor, preset) =>
+                      applyPreset(timelineController, anchor, preset),
+                ),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: LayoutBuilder(
@@ -158,9 +137,13 @@ class TimelineView extends StatelessWidget {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => _shiftTimeView(timelineController, -1),
+                    onPressed: () => shiftTimeViewByPreset(
+                      timelineController,
+                      activePreset,
+                      -1,
+                    ),
                     icon: const Icon(Icons.chevron_left),
-                    tooltip: 'Previous day',
+                    tooltip: 'Previous',
                   ),
                   Expanded(
                     child: Text(
@@ -170,17 +153,22 @@ class TimelineView extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => _shiftTimeView(timelineController, 1),
+                    onPressed: () => shiftTimeViewByPreset(
+                      timelineController,
+                      activePreset,
+                      1,
+                    ),
                     icon: const Icon(Icons.chevron_right),
-                    tooltip: 'Next day',
+                    tooltip: 'Next',
                   ),
                 ],
               ),
             ),
             LayoutBuilder(
               builder: (context, constraints) {
-              final ticks =
-                _buildHourTicks(timelineController.currentTimeView);
+              final tickSet =
+                  buildTimeTicks(timelineController.currentTimeView);
+              final ticks = tickSet.ticks;
                 final timelineWidth =
                     math.max(minTimelineWidth, constraints.maxWidth - 161);
                 final availableWidth = math.max(0.0, timelineWidth - 24);
@@ -208,7 +196,7 @@ class TimelineView extends StatelessWidget {
                                       child: Align(
                                         alignment: Alignment.centerLeft,
                                         child: Text(
-                                          _formatHour(tick),
+                                            formatTick(tick, tickSet.timeTick),
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelSmall,
