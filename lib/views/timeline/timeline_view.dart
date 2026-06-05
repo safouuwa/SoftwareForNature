@@ -74,7 +74,7 @@ class TimelineView extends StatelessWidget {
   Widget build(BuildContext context) {
     final timelineController = context.watch<TimelineController>();
     final verticalController = ScrollController();
-    const minTimelineWidth = 1600.0;
+    const minTimelineWidth = 1200.0;
     const eventHeight = 50.0;
     const minimapHeight = 80.0;
     const rowBaseHeight = 150.0;
