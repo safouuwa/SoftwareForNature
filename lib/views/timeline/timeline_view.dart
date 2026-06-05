@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'widgets/widgets.dart';
-import 'package:softwarefornature/utilities/utils.dart';
+import 'package:softwarefornature/utilities/utilities.dart';
 
 class TimelineView extends StatelessWidget {
   const TimelineView({super.key});

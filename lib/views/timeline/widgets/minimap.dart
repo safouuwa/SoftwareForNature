@@ -135,7 +135,7 @@ class _MinimapEventsPainter extends CustomPainter {
         rowHeight * 0.6,
       );
 
-      paint..color = controller.getGroupForEvent(event)?['Color'] == 'blue'
+      paint.color = controller.getGroupForEvent(event)?['Color'] == 'blue'
           ? Colors.blueAccent.withValues(alpha: 0.35)
           : controller.getGroupForEvent(event)?['Color'] == 'green'
               ? Colors.greenAccent.withValues(alpha: 0.35)
