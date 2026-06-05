@@ -81,14 +81,9 @@ class TimelineView extends StatelessWidget {
 
     final activePreset = guessPreset(timelineController.currentTimeView);
 
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.5,
-        width: MediaQuery.sizeOf(context).width,
-        child: Column(
-          children: [
-            Padding(
+    return Column(
+      children: [
+        Padding(
               padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -101,283 +96,293 @@ class TimelineView extends StatelessWidget {
                 ),
               ),
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+        Spacer(),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.5,
+            width: MediaQuery.sizeOf(context).width,
+            child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final minimapWidth =
-                          math.min(constraints.maxWidth, 250.0);
-                
-                      return Align(
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: minimapWidth,
-                          child: TimelineMinimap(
-                            controller: timelineController,
-                            height: minimapHeight,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                Spacer(),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: SizedBox(
-                    width: 200,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final group in timelineController.groups)
-                          GroupWidget(group: group),
-                      ],
-                    ),
-                  ),
-                )
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Colors.grey.shade200,
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => shiftTimeViewByPreset(
-                      timelineController,
-                      activePreset,
-                      -1,
-                    ),
-                    icon: const Icon(Icons.chevron_left),
-                    tooltip: 'Previous',
-                  ),
-                  Expanded(
-                    child: Text(
-                      '${formatDate(timelineController.currentTimeView.start)}  -  ${formatDate(timelineController.currentTimeView.end)}',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => shiftTimeViewByPreset(
-                      timelineController,
-                      activePreset,
-                      1,
-                    ),
-                    icon: const Icon(Icons.chevron_right),
-                    tooltip: 'Next',
-                  ),
-                ],
-              ),
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-              final tickSet =
-                  buildTimeTicks(timelineController.currentTimeView);
-              final ticks = tickSet.ticks;
-                final timelineWidth =
-                    math.max(minTimelineWidth, constraints.maxWidth - 161);
-                final availableWidth = math.max(0.0, timelineWidth - 24);
-                final segmentWidth = availableWidth / ticks.length;
-
-                return SizedBox(
-                  height: 26,
-                  child: Row(
-                    children: [
-                      const SizedBox(width: 160),
-                      const VerticalDivider(width: 1),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: SizedBox(
-                            width: timelineWidth,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Row(
-                                children: [
-                                  for (final tick in ticks)
-                                    SizedBox(
-                                      width: segmentWidth,
-                                      child: Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                            formatTick(tick, tickSet.timeTick),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            
-            Expanded(
-              child: Scrollbar(
-                controller: verticalController,
-                thumbVisibility: true,
-                child: ListView.separated(
-                  controller: verticalController,
-                  itemCount: timelineController.categories.length,
-                  separatorBuilder: (context, index) =>
-                      Divider(height: 1, color: Colors.grey.shade300),
-                  itemBuilder: (context, index) {
-                    final category = timelineController.categories[index];
-
-                    return SingleChildScrollView(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: LayoutBuilder(
-                        builder: (context, rowConstraints) {
-                          final rowEvents =
-                              timelineController.getEventsForRow(category);
-                          final placements = _buildLanes(rowEvents);
-                          final laneHeight = 45.0;
-                          final laneCount = placements.isEmpty
-                              ? 1
-                              : placements
-                                      .map((e) => e.laneIndex)
-                                      .reduce(math.max) +
-                                  1;
-                          final neededHeight = laneCount * laneHeight + 16;
-                          final rowHeight = math.max(rowBaseHeight, neededHeight);
-
-                          return SizedBox(
-                            height: rowHeight,
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 160,
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(horizontal: 12),
-                                    child: Text(
-                                      category,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall,
-                                    ),
-                                  ),
-                                ),
-                                const VerticalDivider(width: 1),
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      final timelineWidth = math.max(
-                                        minTimelineWidth,
-                                        constraints.maxWidth,
-                                      );
-
-                                      return SizedBox(
-                                        width: timelineWidth,
-                                        height: rowHeight,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: Colors.grey.shade100,
-                                          ),
-                                          child: Align(
-                                            alignment: Alignment.centerLeft,
-                                            child: Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                              ),
-                                              child: Builder(
-                                                builder: (context) {
-                                                  final totalLaneHeight =
-                                                      laneCount * laneHeight;
-                                                  final startTop =
-                                                      (rowHeight -
-                                                              totalLaneHeight) /
-                                                          2;
-                                      
-                                                  return Stack(
-                                                    children: [
-                                                      for (final placement
-                                                          in placements)
-                                                        Builder(
-                                                          builder: (context) {
-                                                            final event =
-                                                                placement.event;
-                                                            final start =
-                                                                DateTime.parse(
-                                                              event['StartDate']!,
-                                                            );
-                                                            final end =
-                                                                DateTime.parse(
-                                                              event['EndDate']!,
-                                                            );
-                                                            final clamped =
-                                                                timelineController
-                                                                    .clampToView(
-                                                              start,
-                                                              end,
-                                                            );
-                                                            final left =
-                                                                timelineController
-                                                                    .positionFor(
-                                                              clamped.start,
-                                                              timelineWidth,
-                                                            );
-                                                            final width =
-                                                                timelineController
-                                                                    .widthFor(
-                                                              clamped.start,
-                                                              clamped.end,
-                                                              timelineWidth,
-                                                            );
-                                                            final top = startTop +
-                                                                placement
-                                                                    .laneIndex *
-                                                                laneHeight;
-                                      
-                                                            return Positioned(
-                                                              left: left,
-                                                              top: top,
-                                                              child: SizedBox(
-                                                                width: width,
-                                                                height: eventHeight,
-                                                                child: EventWidget(
-                                                                  event: event,
-                                                                  group: timelineController.getGroupForEvent(event),
-                                                                ),
-                                                              ),
-                                                            );
-                                                          },
-                                                        ),
-                                                    ],
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
+                        builder: (context, constraints) {
+                          final minimapWidth =
+                              math.min(constraints.maxWidth, 250.0);
+                    
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              width: minimapWidth,
+                              child: TimelineMinimap(
+                                controller: timelineController,
+                                height: minimapHeight,
+                              ),
                             ),
                           );
                         },
                       ),
+                    ),
+                    Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: SizedBox(
+                        width: 200,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final group in timelineController.groups)
+                              GroupWidget(group: group),
+                          ],
+                        ),
+                      ),
+                    )
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: Colors.grey.shade200,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => shiftTimeViewByPreset(
+                          timelineController,
+                          activePreset,
+                          -1,
+                        ),
+                        icon: const Icon(Icons.chevron_left),
+                        tooltip: 'Previous',
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${formatDate(timelineController.currentTimeView.start)}  -  ${formatDate(timelineController.currentTimeView.end)}',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => shiftTimeViewByPreset(
+                          timelineController,
+                          activePreset,
+                          1,
+                        ),
+                        icon: const Icon(Icons.chevron_right),
+                        tooltip: 'Next',
+                      ),
+                    ],
+                  ),
+                ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                  final tickSet =
+                      buildTimeTicks(timelineController.currentTimeView);
+                  final ticks = tickSet.ticks;
+                    final timelineWidth =
+                        math.max(minTimelineWidth, constraints.maxWidth - 161);
+                    final availableWidth = math.max(0.0, timelineWidth - 24);
+                    final segmentWidth = availableWidth / ticks.length;
+        
+                    return SizedBox(
+                      height: 26,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 160),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: SizedBox(
+                                width: timelineWidth,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  child: Row(
+                                    children: [
+                                      for (final tick in ticks)
+                                        SizedBox(
+                                          width: segmentWidth,
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                                formatTick(tick, tickSet.timeTick),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .labelSmall,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),
-              ),
+                
+                Expanded(
+                  child: Scrollbar(
+                    controller: verticalController,
+                    thumbVisibility: true,
+                    child: ListView.separated(
+                      controller: verticalController,
+                      itemCount: timelineController.categories.length,
+                      separatorBuilder: (context, index) =>
+                          Divider(height: 1, color: Colors.grey.shade300),
+                      itemBuilder: (context, index) {
+                        final category = timelineController.categories[index];
+        
+                        return SingleChildScrollView(
+                          child: LayoutBuilder(
+                            builder: (context, rowConstraints) {
+                              final rowEvents =
+                                  timelineController.getEventsForRow(category);
+                              final placements = _buildLanes(rowEvents);
+                              final laneHeight = 45.0;
+                              final laneCount = placements.isEmpty
+                                  ? 1
+                                  : placements
+                                          .map((e) => e.laneIndex)
+                                          .reduce(math.max) +
+                                      1;
+                              final neededHeight = laneCount * laneHeight + 16;
+                              final rowHeight = math.max(rowBaseHeight, neededHeight);
+        
+                              return SizedBox(
+                                height: rowHeight,
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 160,
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsets.symmetric(horizontal: 12),
+                                        child: Text(
+                                          category,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall,
+                                        ),
+                                      ),
+                                    ),
+                                    const VerticalDivider(width: 1),
+                                    Expanded(
+                                      child: LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final timelineWidth = math.max(
+                                            minTimelineWidth,
+                                            constraints.maxWidth,
+                                          );
+        
+                                          return SizedBox(
+                                            width: timelineWidth,
+                                            height: rowHeight,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: Colors.grey.shade100,
+                                              ),
+                                              child: Align(
+                                                alignment: Alignment.centerLeft,
+                                                child: Padding(
+                                                  padding: EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                  ),
+                                                  child: Builder(
+                                                    builder: (context) {
+                                                      final totalLaneHeight =
+                                                          laneCount * laneHeight;
+                                                      final startTop =
+                                                          (rowHeight -
+                                                                  totalLaneHeight) /
+                                                              2;
+                                          
+                                                      return Stack(
+                                                        children: [
+                                                          for (final placement
+                                                              in placements)
+                                                            Builder(
+                                                              builder: (context) {
+                                                                final event =
+                                                                    placement.event;
+                                                                final start =
+                                                                    DateTime.parse(
+                                                                  event['StartDate']!,
+                                                                );
+                                                                final end =
+                                                                    DateTime.parse(
+                                                                  event['EndDate']!,
+                                                                );
+                                                                final clamped =
+                                                                    timelineController
+                                                                        .clampToView(
+                                                                  start,
+                                                                  end,
+                                                                );
+                                                                final left =
+                                                                    timelineController
+                                                                        .positionFor(
+                                                                  clamped.start,
+                                                                  timelineWidth,
+                                                                );
+                                                                final width =
+                                                                    timelineController
+                                                                        .widthFor(
+                                                                  clamped.start,
+                                                                  clamped.end,
+                                                                  timelineWidth,
+                                                                );
+                                                                final top = startTop +
+                                                                    placement
+                                                                        .laneIndex *
+                                                                    laneHeight;
+                                          
+                                                                return Positioned(
+                                                                  left: left,
+                                                                  top: top,
+                                                                  child: SizedBox(
+                                                                    width: width,
+                                                                    height: eventHeight,
+                                                                    child: EventWidget(
+                                                                      event: event,
+                                                                      group: timelineController.getGroupForEvent(event),
+                                                                    ),
+                                                                  ),
+                                                                );
+                                                              },
+                                                            ),
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
