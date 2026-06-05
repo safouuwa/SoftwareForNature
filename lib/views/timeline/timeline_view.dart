@@ -242,7 +242,7 @@ class TimelineView extends StatelessWidget {
                           final rowEvents =
                               timelineController.getEventsForRow(category);
                           final placements = _buildLanes(rowEvents);
-                          final laneHeight = eventHeight + 8;
+                          final laneHeight = 45.0;
                           final laneCount = placements.isEmpty
                               ? 1
                               : placements
