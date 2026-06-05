@@ -39,9 +39,12 @@ class MapView extends StatelessWidget {
                 children: [
                   fm.FlutterMap(
                     mapController: controller.flutterMapController,
-                    options: const fm.MapOptions(
-                      initialCenter: LatLng(50.0, 65.0),
+                    options: fm.MapOptions(
+                      minZoom: 2.0,
+                      initialCenter: const LatLng(50.0, 65.0),
                       initialZoom: 3.2,
+                      onMapEvent: (event) =>
+                          controller.onZoomChanged(event.camera.zoom),
                     ),
                     children: [
                       fm.TileLayer(
@@ -51,9 +54,7 @@ class MapView extends StatelessWidget {
                         userAgentPackageName: 'com.example.softwarefornature',
                       ),
                       fm.MarkerLayer(
-                        markers: controller.locations
-                            .map((l) => _buildMarker(l, controller))
-                            .toList(),
+                        markers: _buildMarkers(controller),
                       ),
                     ],
                   ),
@@ -93,7 +94,37 @@ class MapView extends StatelessWidget {
     );
   }
 
-  fm.Marker _buildMarker(Map<String, String> location, MapController controller) {
+  List<fm.Marker> _buildMarkers(MapController controller) {
+    final clusters = _computeClusters(
+        controller.locations, controller.flutterMapController);
+
+    final base = clusters.map((cluster) {
+      return cluster.length == 1
+          ? _buildSingleMarker(cluster.first, controller)
+          : _buildClusterMarker(cluster, controller);
+    }).toList();
+
+    // Render each marker at the original longitude and both adjacent world
+    // copies so the MarkerLayer never culls them when the user scrolls past ±180°.
+    return [
+      for (final m in base) ...[
+        m,
+        _withLng(m, m.point.longitude + 360),
+        _withLng(m, m.point.longitude - 360),
+      ],
+    ];
+  }
+
+  fm.Marker _withLng(fm.Marker m, double lng) => fm.Marker(
+        point: LatLng(m.point.latitude, lng),
+        width: m.width,
+        height: m.height,
+        alignment: m.alignment,
+        child: m.child,
+      );
+
+  fm.Marker _buildSingleMarker(
+      Map<String, String> location, MapController controller) {
     final id = location['id']!;
     final event = controller.currentEventForLocation(id);
     final group = controller.groupById(event['groupId'] ?? '');
@@ -103,9 +134,7 @@ class MapView extends StatelessWidget {
     if (controller.isAdvanced(id)) {
       return fm.Marker(
         point: LatLng(
-          double.parse(location['lat']!),
-          double.parse(location['lng']!),
-        ),
+            double.parse(location['lat']!), double.parse(location['lng']!)),
         width: 160,
         height: 106,
         alignment: const Alignment(0, 0.58),
@@ -123,9 +152,7 @@ class MapView extends StatelessWidget {
 
     return fm.Marker(
       point: LatLng(
-        double.parse(location['lat']!),
-        double.parse(location['lng']!),
-      ),
+          double.parse(location['lat']!), double.parse(location['lng']!)),
       width: 160,
       height: 78,
       alignment: const Alignment(0, 0.45),
@@ -137,6 +164,95 @@ class MapView extends StatelessWidget {
       ),
     );
   }
+
+  fm.Marker _buildClusterMarker(
+      List<Map<String, String>> cluster, MapController controller) {
+    final key = _clusterKey(cluster);
+    final allEvents = cluster
+        .expand((l) => controller.eventsForLocation(l['id']!))
+        .toList();
+    final index = controller.clusterEventIndex(key);
+    final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
+    final group = controller.groupById(event['groupId'] ?? '');
+    final groupColor =
+        group != null ? Color(int.parse(group['color']!)) : Colors.grey;
+
+    final centerLat = cluster
+            .map((l) => double.parse(l['lat']!))
+            .reduce((a, b) => a + b) /
+        cluster.length;
+    final centerLng = cluster
+            .map((l) => double.parse(l['lng']!))
+            .reduce((a, b) => a + b) /
+        cluster.length;
+
+    return fm.Marker(
+      point: LatLng(centerLat, centerLng),
+      width: 160,
+      height: 106,
+      alignment: const Alignment(0, 0.58),
+      child: AdvancedMapMarker(
+        eventName: event['name'] ?? '',
+        startMinutes: int.parse(event['startMinutes'] ?? '0'),
+        endMinutes: int.parse(event['endMinutes'] ?? '0'),
+        groupColor: groupColor,
+        currentIndex: index,
+        totalEvents: allEvents.length,
+        onNavigate: (dir) =>
+            controller.navigateCluster(key, allEvents.length, dir),
+      ),
+    );
+  }
+}
+
+List<List<Map<String, String>>> _computeClusters(
+    List<Map<String, String>> locations, fm.MapController mapController) {
+  final n = locations.length;
+  if (n == 0) return [];
+
+  List<({double x, double y})?> points;
+  try {
+    points = List.generate(n, (i) {
+      final p = mapController.camera.latLngToScreenPoint(
+        LatLng(double.parse(locations[i]['lat']!),
+            double.parse(locations[i]['lng']!)),
+      );
+      return (x: p.x, y: p.y);
+    });
+  } catch (_) {
+    return locations.map((l) => [l]).toList();
+  }
+
+  final parent = List.generate(n, (i) => i);
+
+  int find(int i) {
+    while (parent[i] != i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  }
+
+  for (int i = 0; i < n; i++) {
+    if (points[i] == null) continue;
+    for (int j = i + 1; j < n; j++) {
+      if (points[j] == null) continue;
+      final dx = (points[i]!.x - points[j]!.x).abs();
+      final dy = (points[i]!.y - points[j]!.y).abs();
+      if (dx < 160 && dy < 80) parent[find(i)] = find(j);
+    }
+  }
+
+  final groups = <int, List<Map<String, String>>>{};
+  for (int i = 0; i < n; i++) {
+    groups.putIfAbsent(find(i), () => []).add(locations[i]);
+  }
+
+  return groups.values.toList();
+}
+
+String _clusterKey(List<Map<String, String>> cluster) {
+  return (cluster.map((l) => l['id']!).toList()..sort()).join(',');
 }
 
 class _ZoomButton extends StatelessWidget {

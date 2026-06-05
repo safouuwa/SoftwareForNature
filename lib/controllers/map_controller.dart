@@ -19,8 +19,11 @@ class MapController extends ChangeNotifier {
   List<Map<String, String>> _locations = const [];
   Map<String, List<Map<String, String>>> _locationEvents = const {};
   final Map<String, int> _currentEventIndex = {};
+  final Map<String, int> _clusterEventIndex = {};
+  double _zoom = 3.2;
 
   List<Map<String, String>> get locations => _locations;
+  double get zoom => _zoom;
 
   List<Map<String, String>> eventsForLocation(String id) =>
       _locationEvents[id] ?? const [];
@@ -40,6 +43,21 @@ class MapController extends ChangeNotifier {
       if (g['id'] == id) return g;
     }
     return null;
+  }
+
+  void onZoomChanged(double zoom) {
+    if (_zoom == zoom) return;
+    _zoom = zoom;
+    notifyListeners();
+  }
+
+  int clusterEventIndex(String key) => _clusterEventIndex[key] ?? 0;
+
+  void navigateCluster(String key, int totalEvents, int direction) {
+    if (totalEvents == 0) return;
+    final current = _clusterEventIndex[key] ?? 0;
+    _clusterEventIndex[key] = (current + direction + totalEvents) % totalEvents;
+    notifyListeners();
   }
 
   void navigateMarker(String id, int direction) {
