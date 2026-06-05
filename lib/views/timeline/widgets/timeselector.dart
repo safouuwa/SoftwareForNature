@@ -10,6 +10,7 @@ class TimePreset {
   static const String week = 'week';
   static const String month = 'month';
   static const String year = 'year';
+  static const String custom = 'custom';
 }
 
 class TimeTick {
@@ -38,7 +39,7 @@ class TimeRangeSelector extends StatelessWidget {
 
   final DateTime initialAnchor;
   final String initialPreset;
-  final void Function(DateTime anchor, String preset) onChange;
+  final void Function(DateTime anchor, String preset, DateTime? end) onChange;
 
   Future<void> _openPicker(
     BuildContext context, {
@@ -72,15 +73,61 @@ class TimeRangeSelector extends StatelessWidget {
       );
 
       if (time != null) {
-        next = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+        next = DateTime(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        );
       }
     }
 
-    onChange(next, preset);
+    onChange(next, preset, null);
+  }
+
+  Future<void> _openDateRangePicker(BuildContext context, String preset) async {
+    final initialRange = rangeForPreset(initialAnchor, initialPreset);
+
+    onChange(initialAnchor, preset, null);
+
+    final DateTimeRange? dateRange = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1900, 1, 1),
+      lastDate: DateTime(2100, 12, 31),
+      initialDateRange: initialRange,
+    );
+
+    if (dateRange == null) {
+      return;
+    }
+
+    final startTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: initialAnchor.hour,
+        minute: initialAnchor.minute,
+      ),
+    );
+
+    DateTime? end;
+    if (startTime != null) {
+      end = DateTime(
+        dateRange.end.year,
+        dateRange.end.month,
+        dateRange.end.day,
+        startTime.hour,
+        startTime.minute,
+      );
+    }
+
+    final anchor = dateRange.start;
+
+    onChange(anchor, preset, end);
   }
 
   void _selectPreset(BuildContext context, String preset) {
-    onChange(initialAnchor, preset);
+    onChange(initialAnchor, preset, null);
     _openPicker(
       context,
       anchor: initialAnchor,
@@ -96,39 +143,29 @@ class TimeRangeSelector extends StatelessWidget {
       runSpacing: 8,
       children: [
         PresetButton(
-          label: 'Day',
+          label: Text('Day'),
           isSelected: initialPreset == TimePreset.day,
           onPressed: () => _selectPreset(context, TimePreset.day),
         ),
         PresetButton(
-          label: 'Week',
+          label: Text('Week'),
           isSelected: initialPreset == TimePreset.week,
           onPressed: () => _selectPreset(context, TimePreset.week),
         ),
         PresetButton(
-          label: 'Month',
+          label: Text('Month'),
           isSelected: initialPreset == TimePreset.month,
           onPressed: () => _selectPreset(context, TimePreset.month),
         ),
         PresetButton(
-          label: 'Year',
+          label: Text('Year'),
           isSelected: initialPreset == TimePreset.year,
           onPressed: () => _selectPreset(context, TimePreset.year),
         ),
-        OutlinedButton(
-          onPressed: () => _openPicker(
-            context,
-            anchor: initialAnchor,
-            preset: initialPreset,
-            includeTime: true,
-          ),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
-          child: const Icon(Icons.calendar_month),
+        PresetButton(
+          label: Icon(Icons.date_range),
+          isSelected: initialPreset == TimePreset.custom,
+          onPressed: () => _openDateRangePicker(context, TimePreset.custom),
         ),
       ],
     );
@@ -143,7 +180,7 @@ class PresetButton extends StatelessWidget {
     required this.isSelected,
   });
 
-  final String label;
+  final Widget label;
   final VoidCallback onPressed;
   final bool isSelected;
 
@@ -154,15 +191,16 @@ class PresetButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        backgroundColor:
-            isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
+        backgroundColor: isSelected
+            ? Theme.of(context).colorScheme.primaryContainer
+            : null,
       ),
-      child: Text(label),
+      child: label,
     );
   }
 }
 
-DateTimeRange rangeForPreset(DateTime date, String preset) {
+DateTimeRange rangeForPreset(DateTime date, String preset, {DateTime? end}) {
   final dayStart = DateTime(date.year, date.month, date.day);
 
   if (preset == TimePreset.day) {
@@ -186,33 +224,45 @@ DateTimeRange rangeForPreset(DateTime date, String preset) {
     return DateTimeRange(start: monthStart, end: nextMonth);
   }
 
-  final yearStart = DateTime(date.year, 1, 1);
-  final nextYear = DateTime(date.year + 1, 1, 1);
-  return DateTimeRange(start: yearStart, end: nextYear);
+  if (preset == TimePreset.year) {
+    final yearStart = DateTime(date.year, 1, 1);
+    final nextYear = DateTime(date.year + 1, 1, 1);
+    return DateTimeRange(start: yearStart, end: nextYear);
+  }
+
+  if (preset == TimePreset.custom) {
+    return DateTimeRange(start: date, end: end ?? date);
+  }
+
+  throw ArgumentError('Unsupported preset: $preset');
 }
 
 void applyPreset(
   TimelineController controller,
   DateTime anchor,
   String preset,
+  DateTime? end,
 ) {
-  final range = rangeForPreset(anchor, preset);
+  final range = rangeForPreset(anchor, preset, end: end);
   controller.updateBaseTimeView(range);
   controller.updateCurrentTimeView(range);
 }
 
 String guessPreset(DateTimeRange range) {
   final duration = range.duration;
-  if (duration.inDays >= 365) {
+  if (duration.inDays == 365) {
     return TimePreset.year;
   }
-  if (duration.inDays >= 28) {
+  if (duration.inDays == 28) {
     return TimePreset.month;
   }
-  if (duration.inDays >= 7) {
+  if (duration.inDays == 7) {
     return TimePreset.week;
   }
-  return TimePreset.day;
+  if (duration.inDays == 1) {
+    return TimePreset.day;
+  }
+  return TimePreset.custom;
 }
 
 String formatTick(DateTime value, String timeTick) {
@@ -369,7 +419,5 @@ void shiftTimeViewByPreset(
     nextEnd = addMonths(end, 12 * direction);
   }
 
-  controller.updateBaseTimeView(
-    DateTimeRange(start: nextStart, end: nextEnd),
-  );
+  controller.updateBaseTimeView(DateTimeRange(start: nextStart, end: nextEnd));
 }

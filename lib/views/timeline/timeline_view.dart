@@ -74,7 +74,6 @@ class TimelineView extends StatelessWidget {
   Widget build(BuildContext context) {
     final timelineController = context.watch<TimelineController>();
     final verticalController = ScrollController();
-    final horizontalController = ScrollController();
     const minTimelineWidth = 1600.0;
     const eventHeight = 50.0;
     const minimapHeight = 80.0;
@@ -97,8 +96,8 @@ class TimelineView extends StatelessWidget {
                   initialAnchor: timelineController.currentTimeView.start,
                   initialPreset:
                       guessPreset(timelineController.currentTimeView),
-                  onChange: (anchor, preset) =>
-                      applyPreset(timelineController, anchor, preset),
+                  onChange: (anchor, preset, end) =>
+                      applyPreset(timelineController, anchor, preset, end),
                 ),
               ),
             ),
@@ -194,7 +193,6 @@ class TimelineView extends StatelessWidget {
                       Expanded(
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
-                          controller: horizontalController,
                           child: SizedBox(
                             width: timelineWidth,
                             child: Padding(
@@ -280,95 +278,85 @@ class TimelineView extends StatelessWidget {
                                         constraints.maxWidth,
                                       );
 
-                                      return Scrollbar(
-                                        controller: horizontalController,
-                                        thumbVisibility: true,
-                                        notificationPredicate: (n) =>
-                                            n.depth == 1,
-                                        child: SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          controller: horizontalController,
-                                          child: SizedBox(
-                                            width: timelineWidth,
-                                            height: rowHeight,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                color: Colors.grey.shade100,
+                                      return SizedBox(
+                                        width: timelineWidth,
+                                        height: rowHeight,
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.shade100,
+                                          ),
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: 12,
                                               ),
-                                              child: Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: Padding(
-                                                  padding: EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                  ),
-                                                  child: Builder(
-                                                    builder: (context) {
-                                                      final totalLaneHeight =
-                                                          laneCount * laneHeight;
-                                                      final startTop =
-                                                          (rowHeight -
-                                                                  totalLaneHeight) /
-                                                              2;
-
-                                                      return Stack(
-                                                        children: [
-                                                          for (final placement
-                                                              in placements)
-                                                            Builder(
-                                                              builder: (context) {
-                                                                final event =
-                                                                    placement.event;
-                                                                final start =
-                                                                    DateTime.parse(
-                                                                  event['StartDate']!,
-                                                                );
-                                                                final end =
-                                                                    DateTime.parse(
-                                                                  event['EndDate']!,
-                                                                );
-                                                                final clamped =
-                                                                    timelineController
-                                                                        .clampToView(
-                                                                  start,
-                                                                  end,
-                                                                );
-                                                                final left =
-                                                                    timelineController
-                                                                        .positionFor(
-                                                                  clamped.start,
-                                                                  timelineWidth,
-                                                                );
-                                                                final width =
-                                                                    timelineController
-                                                                        .widthFor(
-                                                                  clamped.start,
-                                                                  clamped.end,
-                                                                  timelineWidth,
-                                                                );
-                                                                final top = startTop +
-                                                                    placement
-                                                                        .laneIndex *
-                                                                    laneHeight;
-
-                                                                return Positioned(
-                                                                  left: left,
-                                                                  top: top,
-                                                                  child: SizedBox(
-                                                                    width: width,
-                                                                    height: eventHeight,
-                                                                    child: EventWidget(
-                                                                      event: event,
-                                                                      group: timelineController.getGroupForEvent(event),
-                                                                    ),
-                                                                  ),
-                                                                );
-                                                              },
-                                                            ),
-                                                        ],
-                                                      );
-                                                    },
-                                                  ),
-                                                ),
+                                              child: Builder(
+                                                builder: (context) {
+                                                  final totalLaneHeight =
+                                                      laneCount * laneHeight;
+                                                  final startTop =
+                                                      (rowHeight -
+                                                              totalLaneHeight) /
+                                                          2;
+                                      
+                                                  return Stack(
+                                                    children: [
+                                                      for (final placement
+                                                          in placements)
+                                                        Builder(
+                                                          builder: (context) {
+                                                            final event =
+                                                                placement.event;
+                                                            final start =
+                                                                DateTime.parse(
+                                                              event['StartDate']!,
+                                                            );
+                                                            final end =
+                                                                DateTime.parse(
+                                                              event['EndDate']!,
+                                                            );
+                                                            final clamped =
+                                                                timelineController
+                                                                    .clampToView(
+                                                              start,
+                                                              end,
+                                                            );
+                                                            final left =
+                                                                timelineController
+                                                                    .positionFor(
+                                                              clamped.start,
+                                                              timelineWidth,
+                                                            );
+                                                            final width =
+                                                                timelineController
+                                                                    .widthFor(
+                                                              clamped.start,
+                                                              clamped.end,
+                                                              timelineWidth,
+                                                            );
+                                                            final top = startTop +
+                                                                placement
+                                                                    .laneIndex *
+                                                                laneHeight;
+                                      
+                                                            return Positioned(
+                                                              left: left,
+                                                              top: top,
+                                                              child: SizedBox(
+                                                                width: width,
+                                                                height: eventHeight,
+                                                                child: EventWidget(
+                                                                  event: event,
+                                                                  group: timelineController.getGroupForEvent(event),
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                        ),
+                                                    ],
+                                                  );
+                                                },
                                               ),
                                             ),
                                           ),
