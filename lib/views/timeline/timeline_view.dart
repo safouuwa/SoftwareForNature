@@ -9,67 +9,6 @@ import 'package:softwarefornature/utilities/utilities.dart';
 class TimelineView extends StatelessWidget {
   const TimelineView({super.key});
 
-  List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
-    final parsed = <_EventTime>[];
-
-    for (final event in events) {
-      final startRaw = event['StartDate'];
-      final endRaw = event['EndDate'];
-
-      if (startRaw == null || endRaw == null) {
-        continue;
-      }
-
-      parsed.add(
-        _EventTime(
-          event: event,
-          start: DateTime.parse(startRaw),
-          end: DateTime.parse(endRaw),
-        ),
-      );
-    }
-
-    parsed.sort((a, b) => a.start.compareTo(b.start));
-
-    final lanes = <List<_EventTime>>[];
-    final placements = <_EventLaneEntry>[];
-
-    for (final item in parsed) {
-      var assignedLane = -1;
-
-      for (var i = 0; i < lanes.length; i++) {
-        final lane = lanes[i];
-        final overlaps = lane.any(
-          (existing) =>
-              item.start.isBefore(existing.end) &&
-              item.end.isAfter(existing.start),
-        );
-
-        if (!overlaps) {
-          assignedLane = i;
-          lane.add(item);
-          break;
-        }
-      }
-
-      if (assignedLane == -1) {
-        lanes.add([item]);
-        assignedLane = lanes.length - 1;
-      }
-
-      placements.add(
-        _EventLaneEntry(
-          event: item.event,
-          laneIndex: assignedLane,
-        ),
-      );
-    }
-
-    return placements;
-  }
-
-
-
   @override
   Widget build(BuildContext context) {
     final timelineController = context.watch<TimelineController>();
@@ -238,141 +177,14 @@ class TimelineView extends StatelessWidget {
                           Divider(height: 1, color: Colors.grey.shade300),
                       itemBuilder: (context, index) {
                         final category = timelineController.categories[index];
-        
-                        return SingleChildScrollView(
-                          child: LayoutBuilder(
-                            builder: (context, rowConstraints) {
-                              final rowEvents =
-                                  timelineController.getEventsForRow(category);
-                              final placements = _buildLanes(rowEvents);
-                              final laneHeight = 45.0;
-                              final laneCount = placements.isEmpty
-                                  ? 1
-                                  : placements
-                                          .map((e) => e.laneIndex)
-                                          .reduce(math.max) +
-                                      1;
-                              final neededHeight = laneCount * laneHeight + 16;
-                              final rowHeight = math.max(rowBaseHeight, neededHeight);
-        
-                              return SizedBox(
-                                height: rowHeight,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 160,
-                                      child: Padding(
-                                        padding:
-                                            const EdgeInsets.symmetric(horizontal: 12),
-                                        child: Text(
-                                          category,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall,
-                                        ),
-                                      ),
-                                    ),
-                                    const VerticalDivider(width: 1),
-                                    Expanded(
-                                      child: LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          final timelineWidth = math.max(
-                                            minTimelineWidth,
-                                            constraints.maxWidth,
-                                          );
-        
-                                          return SizedBox(
-                                            width: timelineWidth,
-                                            height: rowHeight,
-                                            child: DecoratedBox(
-                                              decoration: BoxDecoration(
-                                                color: Colors.grey.shade100,
-                                              ),
-                                              child: Align(
-                                                alignment: Alignment.centerLeft,
-                                                child: Padding(
-                                                  padding: EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                  ),
-                                                  child: Builder(
-                                                    builder: (context) {
-                                                      final totalLaneHeight =
-                                                          laneCount * laneHeight;
-                                                      final startTop =
-                                                          (rowHeight -
-                                                                  totalLaneHeight) /
-                                                              2;
-                                          
-                                                      return Stack(
-                                                        children: [
-                                                          for (final placement
-                                                              in placements)
-                                                            Builder(
-                                                              builder: (context) {
-                                                                final event =
-                                                                    placement.event;
-                                                                final start =
-                                                                    DateTime.parse(
-                                                                  event['StartDate']!,
-                                                                );
-                                                                final end =
-                                                                    DateTime.parse(
-                                                                  event['EndDate']!,
-                                                                );
-                                                                final clamped =
-                                                                    timelineController
-                                                                        .clampToView(
-                                                                  start,
-                                                                  end,
-                                                                );
-                                                                final left =
-                                                                    timelineController
-                                                                        .positionFor(
-                                                                  clamped.start,
-                                                                  timelineWidth,
-                                                                );
-                                                                final width =
-                                                                    timelineController
-                                                                        .widthFor(
-                                                                  clamped.start,
-                                                                  clamped.end,
-                                                                  timelineWidth,
-                                                                );
-                                                                final top = startTop +
-                                                                    placement
-                                                                        .laneIndex *
-                                                                    laneHeight;
-                                          
-                                                                return Positioned(
-                                                                  left: left,
-                                                                  top: top,
-                                                                  child: SizedBox(
-                                                                    width: width,
-                                                                    height: eventHeight,
-                                                                    child: EventWidget(
-                                                                      event: event,
-                                                                      group: timelineController.getGroupForEvent(event),
-                                                                    ),
-                                                                  ),
-                                                                );
-                                                              },
-                                                            ),
-                                                        ],
-                                                      );
-                                                    },
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+
+                        return TimelineLane(
+                          key: ValueKey(category),
+                          controller: timelineController,
+                          category: category,
+                          minTimelineWidth: minTimelineWidth,
+                          eventHeight: eventHeight,
+                          rowBaseHeight: rowBaseHeight,
                         );
                       },
                     ),
@@ -387,6 +199,252 @@ class TimelineView extends StatelessWidget {
   }
 }
 
+
+class TimelineLane extends StatefulWidget {
+  const TimelineLane({
+    super.key,
+    required this.controller,
+    required this.category,
+    required this.minTimelineWidth,
+    required this.eventHeight,
+    required this.rowBaseHeight,
+  });
+
+  final TimelineController controller;
+  final String category;
+  final double minTimelineWidth;
+  final double eventHeight;
+  final double rowBaseHeight;
+
+  @override
+  State<TimelineLane> createState() => _TimelineLaneState();
+}
+
+class _TimelineLaneState extends State<TimelineLane> {
+  static const double _laneHeight = 45.0;
+  static const double _collapsedHeight = 48.0;
+
+  bool _collapsed = false;
+
+  List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
+    final parsed = <_EventTime>[];
+
+    for (final event in events) {
+      final startRaw = event['StartDate'];
+      final endRaw = event['EndDate'];
+
+      if (startRaw == null || endRaw == null) {
+        continue;
+      }
+
+      parsed.add(
+        _EventTime(
+          event: event,
+          start: DateTime.parse(startRaw),
+          end: DateTime.parse(endRaw),
+        ),
+      );
+    }
+
+    parsed.sort((a, b) => a.start.compareTo(b.start));
+
+    final lanes = <List<_EventTime>>[];
+    final placements = <_EventLaneEntry>[];
+
+    for (final item in parsed) {
+      var assignedLane = -1;
+
+      for (var i = 0; i < lanes.length; i++) {
+        final lane = lanes[i];
+        final overlaps = lane.any(
+          (existing) =>
+              item.start.isBefore(existing.end) &&
+              item.end.isAfter(existing.start),
+        );
+
+        if (!overlaps) {
+          assignedLane = i;
+          lane.add(item);
+          break;
+        }
+      }
+
+      if (assignedLane == -1) {
+        lanes.add([item]);
+        assignedLane = lanes.length - 1;
+      }
+
+      placements.add(
+        _EventLaneEntry(
+          event: item.event,
+          laneIndex: assignedLane,
+        ),
+      );
+    }
+
+    return placements;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timelineController = widget.controller;
+    final category = widget.category;
+
+    return SingleChildScrollView(
+      child: LayoutBuilder(
+        builder: (context, rowConstraints) {
+          final placements = _buildLanes(timelineController.getEventsForRow(category));
+          final laneHeight = _laneHeight;
+          final laneCount = placements.isEmpty
+              ? 1
+              : placements.map((e) => e.laneIndex).reduce(math.max) + 1;
+          final neededHeight = laneCount * laneHeight + 16;
+          final rowHeight = _collapsed
+              ? _collapsedHeight
+              : math.max(widget.rowBaseHeight, neededHeight);
+
+          return SizedBox(
+            height: rowHeight,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 160,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Stack(
+                      children: [
+                        IconButton(
+                          alignment: Alignment.topRight,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 24,
+                            minHeight: 24,
+                          ),
+                          iconSize: 20,
+                          icon: Icon(
+                            _collapsed
+                                ? Icons.chevron_right
+                                : Icons.expand_more,
+                          ),
+                          tooltip: _collapsed ? 'Expand' : 'Collapse',
+                          onPressed: () {
+                            setState(() => _collapsed = !_collapsed);
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        Center(
+                          child: Expanded(
+                            child: Text(
+                              category,
+                              style: Theme.of(context).textTheme.titleSmall,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final timelineWidth = math.max(
+                        widget.minTimelineWidth,
+                        constraints.maxWidth,
+                      );
+
+                      return SizedBox(
+                        width: timelineWidth,
+                        height: rowHeight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                          ),
+                          child: _collapsed
+                              ? const SizedBox.shrink()
+                              : Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Builder(
+                                      builder: (context) {
+                                        final totalLaneHeight =
+                                            laneCount * laneHeight;
+                                        final startTop =
+                                            (rowHeight - totalLaneHeight) / 2;
+
+                                        return Stack(
+                                          children: [
+                                            for (final placement in placements)
+                                              Builder(
+                                                builder: (context) {
+                                                  final event = placement.event;
+                                                  final start = DateTime.parse(
+                                                    event['StartDate']!,
+                                                  );
+                                                  final end = DateTime.parse(
+                                                    event['EndDate']!,
+                                                  );
+                                                  final clamped =
+                                                      timelineController
+                                                          .clampToView(
+                                                    start,
+                                                    end,
+                                                  );
+                                                  final left =
+                                                      timelineController
+                                                          .positionFor(
+                                                    clamped.start,
+                                                    timelineWidth,
+                                                  );
+                                                  final width =
+                                                      timelineController.widthFor(
+                                                    clamped.start,
+                                                    clamped.end,
+                                                    timelineWidth,
+                                                  );
+                                                  final top = startTop +
+                                                      placement.laneIndex *
+                                                          laneHeight;
+
+                                                  return Positioned(
+                                                    left: left,
+                                                    top: top,
+                                                    child: SizedBox(
+                                                      width: width,
+                                                      height: widget.eventHeight,
+                                                      child: EventWidget(
+                                                        event: event,
+                                                        group: timelineController
+                                                            .getGroupForEvent(
+                                                                event),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 
 class _EventTime {
   _EventTime({
@@ -439,7 +497,6 @@ class EventWidget extends StatelessWidget {
     );
   }
 }
-
 
 
 class GroupWidget extends StatelessWidget {
