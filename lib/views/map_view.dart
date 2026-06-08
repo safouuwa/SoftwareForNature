@@ -1,3 +1,5 @@
+import 'dart:math' show log;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
@@ -35,57 +37,74 @@ class MapView extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Stack(
-                children: [
-                  fm.FlutterMap(
-                    mapController: controller.flutterMapController,
-                    options: fm.MapOptions(
-                      minZoom: 2.0,
-                      initialCenter: const LatLng(50.0, 65.0),
-                      initialZoom: 3.2,
-                      onMapEvent: (event) =>
-                          controller.onZoomChanged(event.camera.zoom),
-                    ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Prevent zooming out past the point where the world becomes
+                  // narrower than the container (grey borders beyond map edges).
+                  // 256 * 2^z = containerWidth  →  z = log2(width / 256)
+                  final minZoom =
+                      (log(constraints.maxWidth / 256) / log(2))
+                          .clamp(2.0, 5.0);
+                  return Stack(
                     children: [
-                      fm.TileLayer(
-                        urlTemplate:
-                            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                        subdomains: const ['a', 'b', 'c', 'd'],
-                        userAgentPackageName: 'com.example.softwarefornature',
+                      fm.FlutterMap(
+                        mapController: controller.flutterMapController,
+                        options: fm.MapOptions(
+                          minZoom: minZoom,
+                          initialCenter: const LatLng(50.0, 65.0),
+                          initialZoom: 3.2,
+                          cameraConstraint: fm.CameraConstraint.contain(
+                            bounds: fm.LatLngBounds(
+                              const LatLng(-85.06, -180),
+                              const LatLng(85.06, 180),
+                            ),
+                          ),
+                          onMapEvent: (event) =>
+                              controller.onZoomChanged(event.camera.zoom),
+                        ),
+                        children: [
+                          fm.TileLayer(
+                            urlTemplate:
+                                'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                            subdomains: const ['a', 'b', 'c', 'd'],
+                            userAgentPackageName:
+                                'com.example.softwarefornature',
+                          ),
+                          fm.MarkerLayer(
+                            markers: _buildMarkers(controller),
+                          ),
+                        ],
                       ),
-                      fm.MarkerLayer(
-                        markers: _buildMarkers(controller),
+                      Positioned(
+                        bottom: 16,
+                        right: 16,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _ZoomButton(
+                              icon: Icons.add,
+                              onTap: () => controller.flutterMapController.move(
+                                controller.flutterMapController.camera.center,
+                                controller.flutterMapController.camera.zoom + 1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            _ZoomButton(
+                              icon: Icons.remove,
+                              onTap: () => controller.flutterMapController.move(
+                                controller.flutterMapController.camera.center,
+                                controller.flutterMapController.camera.zoom - 1,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            MapGroupLegend(groups: controller.groups),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                  Positioned(
-                    bottom: 16,
-                    right: 16,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _ZoomButton(
-                          icon: Icons.add,
-                          onTap: () => controller.flutterMapController.move(
-                            controller.flutterMapController.camera.center,
-                            controller.flutterMapController.camera.zoom + 1,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        _ZoomButton(
-                          icon: Icons.remove,
-                          onTap: () => controller.flutterMapController.move(
-                            controller.flutterMapController.camera.center,
-                            controller.flutterMapController.camera.zoom - 1,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        MapGroupLegend(groups: controller.groups),
-                      ],
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),
@@ -98,30 +117,12 @@ class MapView extends StatelessWidget {
     final clusters = _computeClusters(
         controller.locations, controller.flutterMapController);
 
-    final base = clusters.map((cluster) {
+    return clusters.map((cluster) {
       return cluster.length == 1
           ? _buildSingleMarker(cluster.first, controller)
           : _buildClusterMarker(cluster, controller);
     }).toList();
-
-    // Render each marker at the original longitude and both adjacent world
-    // copies so the MarkerLayer never culls them when the user scrolls past ±180°.
-    return [
-      for (final m in base) ...[
-        m,
-        _withLng(m, m.point.longitude + 360),
-        _withLng(m, m.point.longitude - 360),
-      ],
-    ];
   }
-
-  fm.Marker _withLng(fm.Marker m, double lng) => fm.Marker(
-        point: LatLng(m.point.latitude, lng),
-        width: m.width,
-        height: m.height,
-        alignment: m.alignment,
-        child: m.child,
-      );
 
   fm.Marker _buildSingleMarker(
       Map<String, String> location, MapController controller) {
