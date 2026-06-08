@@ -121,7 +121,14 @@ class TimeRangeSelector extends StatelessWidget {
       );
     }
 
-    final anchor = dateRange.start;
+    var anchor = dateRange.start;
+    anchor = DateTime(
+      anchor.year,
+      anchor.month,
+      anchor.day,
+      startTime?.hour ?? initialAnchor.hour,
+      startTime?.minute ?? initialAnchor.minute,
+    );
 
     onChange(anchor, preset, end);
   }
