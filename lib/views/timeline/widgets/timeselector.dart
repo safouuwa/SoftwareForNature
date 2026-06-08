@@ -405,7 +405,7 @@ void shiftTimeViewByPreset(
   DateTime nextStart;
   DateTime nextEnd;
 
-  if (preset == TimePreset.day) {
+  if (preset == TimePreset.day || preset == TimePreset.custom) {
     nextStart = start.add(Duration(days: direction));
     nextEnd = end.add(Duration(days: direction));
   } else if (preset == TimePreset.week) {
