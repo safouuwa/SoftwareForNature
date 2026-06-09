@@ -8,16 +8,20 @@ class StandardMapMarker extends StatelessWidget {
     required this.startMinutes,
     required this.endMinutes,
     required this.groupColor,
+    this.onTap,
   });
 
   final String eventName;
   final int startMinutes;
   final int endMinutes;
   final Color groupColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -50,6 +54,7 @@ class StandardMapMarker extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+      ),
     );
   }
 }

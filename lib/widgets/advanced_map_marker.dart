@@ -12,6 +12,7 @@ class AdvancedMapMarker extends StatelessWidget {
     required this.currentIndex,
     required this.totalEvents,
     required this.onNavigate,
+    this.onTap,
   });
 
   final String eventName;
@@ -21,10 +22,13 @@ class AdvancedMapMarker extends StatelessWidget {
   final int currentIndex;
   final int totalEvents;
   final void Function(int direction) onNavigate;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -106,6 +110,7 @@ class AdvancedMapMarker extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+      ),
     );
   }
 }

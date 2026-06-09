@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
+import 'package:latlong2/latlong.dart';
 
 class MapController extends ChangeNotifier {
   MapController() {
     _initData();
   }
+
+  static const double maxZoom = 19.0;
+
 
   final fm.MapController flutterMapController = fm.MapController();
 
@@ -58,6 +62,16 @@ class MapController extends ChangeNotifier {
     final current = _clusterEventIndex[key] ?? 0;
     _clusterEventIndex[key] = (current + direction + totalEvents) % totalEvents;
     notifyListeners();
+  }
+
+  void zoomToLocation(LatLng point, {double zoom = 8.0}) {
+    flutterMapController.move(point, zoom.clamp(0.0, maxZoom));
+  }
+
+  void zoomInBy(int levels, LatLng center) {
+    final newZoom =
+        (flutterMapController.camera.zoom + levels).clamp(0.0, maxZoom);
+    flutterMapController.move(center, newZoom);
   }
 
   void navigateMarker(String id, int direction) {

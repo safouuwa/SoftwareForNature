@@ -15,7 +15,12 @@ class MapView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.watch<MapController>();
+    // context.read: MapView itself must NOT rebuild on every zoom event.
+    // Clustering updates are handled by Consumer<MapController> inside
+    // FlutterMap.children so only the MarkerLayer rebuilds, not FlutterMap.
+    // This prevents new MapOptions objects from being created mid-gesture,
+    // which is what triggered the camera-constraint assertion.
+    final controller = context.read<MapController>();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -39,18 +44,17 @@ class MapView extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // Prevent zooming out past the point where the world becomes
-                  // narrower than the container (grey borders beyond map edges).
-                  // 256 * 2^z = containerWidth  →  z = log2(width / 256)
                   final minZoom =
                       (log(constraints.maxWidth / 256) / log(2))
                           .clamp(2.0, 5.0);
+
                   return Stack(
                     children: [
                       fm.FlutterMap(
                         mapController: controller.flutterMapController,
                         options: fm.MapOptions(
                           minZoom: minZoom,
+                          maxZoom: MapController.maxZoom,
                           initialCenter: const LatLng(50.0, 65.0),
                           initialZoom: 3.2,
                           cameraConstraint: fm.CameraConstraint.contain(
@@ -70,8 +74,13 @@ class MapView extends StatelessWidget {
                             userAgentPackageName:
                                 'com.example.softwarefornature',
                           ),
-                          fm.MarkerLayer(
-                            markers: _buildMarkers(controller),
+                          // Consumer re-builds only the MarkerLayer on zoom
+                          // changes (for clustering), leaving FlutterMap and
+                          // its options untouched.
+                          Consumer<MapController>(
+                            builder: (context, ctrl, _) => fm.MarkerLayer(
+                              markers: _buildMarkers(ctrl),
+                            ),
                           ),
                         ],
                       ),
@@ -127,6 +136,8 @@ class MapView extends StatelessWidget {
   fm.Marker _buildSingleMarker(
       Map<String, String> location, MapController controller) {
     final id = location['id']!;
+    final point = LatLng(
+        double.parse(location['lat']!), double.parse(location['lng']!));
     final event = controller.currentEventForLocation(id);
     final group = controller.groupById(event['groupId'] ?? '');
     final groupColor =
@@ -134,8 +145,7 @@ class MapView extends StatelessWidget {
 
     if (controller.isAdvanced(id)) {
       return fm.Marker(
-        point: LatLng(
-            double.parse(location['lat']!), double.parse(location['lng']!)),
+        point: point,
         width: 160,
         height: 106,
         alignment: const Alignment(0, 0.58),
@@ -147,13 +157,13 @@ class MapView extends StatelessWidget {
           currentIndex: controller.currentIndexForLocation(id),
           totalEvents: controller.eventsForLocation(id).length,
           onNavigate: (dir) => controller.navigateMarker(id, dir),
+          onTap: () => controller.zoomToLocation(point),
         ),
       );
     }
 
     return fm.Marker(
-      point: LatLng(
-          double.parse(location['lat']!), double.parse(location['lng']!)),
+      point: point,
       width: 160,
       height: 78,
       alignment: const Alignment(0, 0.45),
@@ -162,6 +172,7 @@ class MapView extends StatelessWidget {
         startMinutes: int.parse(event['startMinutes'] ?? '0'),
         endMinutes: int.parse(event['endMinutes'] ?? '0'),
         groupColor: groupColor,
+        onTap: () => controller.zoomToLocation(point),
       ),
     );
   }
@@ -171,7 +182,9 @@ class MapView extends StatelessWidget {
     final key = _clusterKey(cluster);
     final allEvents = cluster
         .expand((l) => controller.eventsForLocation(l['id']!))
-        .toList();
+        .toList()
+      ..sort((a, b) => int.parse(a['startMinutes']!)
+          .compareTo(int.parse(b['startMinutes']!)));
     final index = controller.clusterEventIndex(key);
     final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
     final group = controller.groupById(event['groupId'] ?? '');
@@ -186,9 +199,10 @@ class MapView extends StatelessWidget {
             .map((l) => double.parse(l['lng']!))
             .reduce((a, b) => a + b) /
         cluster.length;
+    final centerPoint = LatLng(centerLat, centerLng);
 
     return fm.Marker(
-      point: LatLng(centerLat, centerLng),
+      point: centerPoint,
       width: 160,
       height: 106,
       alignment: const Alignment(0, 0.58),
@@ -201,6 +215,7 @@ class MapView extends StatelessWidget {
         totalEvents: allEvents.length,
         onNavigate: (dir) =>
             controller.navigateCluster(key, allEvents.length, dir),
+        onTap: () => controller.zoomInBy(2, centerPoint),
       ),
     );
   }
