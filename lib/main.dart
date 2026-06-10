@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'controllers/controllers.dart';
+import 'views/views.dart';
 
 void main() {
   runApp(const MainApp());
@@ -9,11 +13,19 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Text('Hello World!'),
+    return ChangeNotifierProvider<MapController>(
+      create: (_) => MapController(),
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          brightness: Brightness.light,
+          scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF8B5CF6),
+            brightness: Brightness.light,
+          ),
         ),
+        home: const MapView(),
       ),
     );
   }
