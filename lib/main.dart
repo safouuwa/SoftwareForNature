@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/views/views.dart';
 
+import 'controllers/controllers.dart';
+import 'views/views.dart';
+
 void main() {
   runApp(const MainApp());
 }
@@ -19,6 +22,7 @@ class MainApp extends StatelessWidget {
         child: const Scaffold(
           body: TimelineView(),
         ),
+        home: const MapView(),
       ),
     );
   }
