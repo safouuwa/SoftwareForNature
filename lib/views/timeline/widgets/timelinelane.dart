@@ -163,7 +163,7 @@ class TimelineLane extends StatelessWidget {
                           alignment: Alignment.bottomRight,
                           child: InkWell(
                             onTap: () => timelineController.shiftToTop(category),
-                            child: Icon(Icons.drag_handle)))
+                            child: Icon(Icons.arrow_upward)))
                       ],
                     ),
                   ),
