@@ -26,7 +26,7 @@ class _EventLaneEntry {
 }
 
 
-class TimelineLane extends StatefulWidget {
+class TimelineLane extends StatelessWidget {
   const TimelineLane({
     super.key,
     required this.controller,
@@ -42,15 +42,8 @@ class TimelineLane extends StatefulWidget {
   final double eventHeight;
   final double rowBaseHeight;
 
-  @override
-  State<TimelineLane> createState() => _TimelineLaneState();
-}
-
-class _TimelineLaneState extends State<TimelineLane> {
   static const double _laneHeight = 40.0;
   static const double _collapsedHeight = 48.0;
-
-  bool _collapsed = false;
 
   List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
     final parsed = <_EventTime>[];
@@ -113,8 +106,8 @@ class _TimelineLaneState extends State<TimelineLane> {
 
   @override
   Widget build(BuildContext context) {
-    final timelineController = widget.controller;
-    final category = widget.category;
+    final timelineController = controller;
+    final collapsed = timelineController.isCollapsed(category);
 
     return SingleChildScrollView(
       child: LayoutBuilder(
@@ -125,9 +118,9 @@ class _TimelineLaneState extends State<TimelineLane> {
               ? 1
               : placements.map((e) => e.laneIndex).reduce(math.max) + 1;
           final neededHeight = laneCount * laneHeight + 16;
-          final rowHeight = _collapsed
+          final rowHeight = collapsed
               ? _collapsedHeight
-              : math.max(widget.rowBaseHeight, neededHeight);
+              : math.max(rowBaseHeight, neededHeight);
 
           return SizedBox(
             height: rowHeight,
@@ -148,13 +141,13 @@ class _TimelineLaneState extends State<TimelineLane> {
                           ),
                           iconSize: 20,
                           icon: Icon(
-                            _collapsed
+                            collapsed
                                 ? Icons.chevron_right
                                 : Icons.expand_more,
                           ),
-                          tooltip: _collapsed ? 'Expand' : 'Collapse',
+                          tooltip: collapsed ? 'Expand' : 'Collapse',
                           onPressed: () {
-                            setState(() => _collapsed = !_collapsed);
+                            timelineController.toggleCollapsed(category);
                           },
                         ),
                         const SizedBox(width: 4),
@@ -174,7 +167,7 @@ class _TimelineLaneState extends State<TimelineLane> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final timelineWidth = math.max(
-                        widget.minTimelineWidth,
+                        minTimelineWidth,
                         constraints.maxWidth,
                       );
 
@@ -185,7 +178,7 @@ class _TimelineLaneState extends State<TimelineLane> {
                           decoration: BoxDecoration(
                             color: Colors.grey.shade100,
                           ),
-                          child: _collapsed
+                          child: collapsed
                               ? Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -252,7 +245,7 @@ class _TimelineLaneState extends State<TimelineLane> {
                                                     top: top,
                                                     child: SizedBox(
                                                       width: width,
-                                                      height: widget.eventHeight,
+                                                      height: eventHeight,
                                                       child: EventWidget(
                                                         event: event,
                                                         group: timelineController
@@ -282,6 +275,8 @@ class _TimelineLaneState extends State<TimelineLane> {
     );
   }
 }
+
+
 
 class EventWidget extends StatelessWidget {
   const EventWidget({super.key, this.event, this.group});

@@ -20,6 +20,19 @@ class TimelineController extends ChangeNotifier {
     {'Name': 'Group 3', 'Description': 'Description of Group 3', 'Color': 'red'},
   ];
 
+  // Managing timelinelane collapse from here, since ListView disposes their own states when lane is out of view
+  final Set<String> _collapsedCategories = <String>{};
+
+  bool isCollapsed(String category) =>
+      _collapsedCategories.contains(category);
+
+  void toggleCollapsed(String category) {
+    if (!_collapsedCategories.remove(category)) {
+      _collapsedCategories.add(category);
+    }
+    notifyListeners();
+  }
+
   Map<String, String>? getGroupForEvent(Map<String, String> event) {
     final groupName = event['Group'];
     if (groupName == null) {
