@@ -13,6 +13,14 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: ChangeNotifierProvider(
+        create: (_) => TimelineController(),
+        child: const Scaffold(
+          body: TimelineView(),)));
+
+    // code below for the map view, code above for the timeline view
     return ChangeNotifierProvider<MapController>(
       create: (_) => MapController(),
       child: MaterialApp(
@@ -28,12 +36,5 @@ class MainApp extends StatelessWidget {
         home: const MapView(),
       ),
     );
-
-    // return MaterialApp(
-    //   debugShowCheckedModeBanner: false,
-    //   home: ChangeNotifierProvider(
-    //     create: (_) => TimelineController(),
-    //     child: const Scaffold(
-    //       body: TimelineView(),)));
   }
 }
