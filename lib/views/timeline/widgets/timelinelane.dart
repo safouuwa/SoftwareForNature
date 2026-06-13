@@ -159,12 +159,10 @@ class _TimelineLaneState extends State<TimelineLane> {
                         ),
                         const SizedBox(width: 4),
                         Center(
-                          child: Expanded(
-                            child: Text(
-                              category,
-                              style: Theme.of(context).textTheme.titleSmall,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                          child: Text(
+                            category,
+                            style: Theme.of(context).textTheme.titleSmall,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
