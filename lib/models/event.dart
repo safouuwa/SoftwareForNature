@@ -3,14 +3,12 @@ class Event {
     required this.id,
     required this.title,
     required this.description,
-    required this.tags,
-    required this.category,
+    required this.categoryId,
     required this.startdate,
     required this.enddate,
     required this.mediapath,
-    required this.commentsID,
-    required this.createdByID,
-    required this.groupID,
+    required this.createdById,
+    required this.groupId,
     required this.lat,
     required this.lng,
   });
@@ -18,14 +16,12 @@ class Event {
   final int id;
   final String title;
   final String description;
-  final List<String> tags;
-  final String category;
+  final int categoryId;
   final DateTime startdate;
   final DateTime enddate;
   final String mediapath;
-  final List<String> commentsID;
-  final String createdByID;
-  final String groupID;
+  final int createdById;
+  final int groupId;
   final String lat;
   final String lng;
 }

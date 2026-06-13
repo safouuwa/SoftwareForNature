@@ -2,12 +2,14 @@ class Comment {
   const Comment({
     required this.id,
     required this.text,
-    required this.authorID,
+    required this.authorId,
     required this.timestamp,
+    required this.eventId,
   });
 
   final int id;
   final String text;
-  final String authorID;
+  final int authorId;
   final DateTime timestamp;
+  final int eventId;
 }

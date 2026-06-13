@@ -141,7 +141,7 @@ class MapView extends StatelessWidget {
     final point = LatLng(double.parse(loc.lat), double.parse(loc.lng));
     final event = controller.currentEventForPoint(loc.lat, loc.lng);
     final group = event != null
-        ? controller.groupById(int.tryParse(event.groupID) ?? -1)
+        ? controller.groupById(event.groupId)
         : null;
     final groupColor = group?.color ?? Colors.grey;
 
@@ -189,7 +189,7 @@ class MapView extends StatelessWidget {
     final index = controller.clusterEventIndex(key);
     final event = allEvents.isEmpty ? null : allEvents[index];
     final group = event != null
-        ? controller.groupById(int.tryParse(event.groupID) ?? -1)
+        ? controller.groupById(event.groupId)
         : null;
     final groupColor = group?.color ?? Colors.grey;
 

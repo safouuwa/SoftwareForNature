@@ -93,37 +93,35 @@ class MapController extends ChangeNotifier {
 
   void _initData() {
     groups = [
-      Group(id: 1, name: 'GROUP 1', color: const Color(0xFF8B5CF6), membersID: []),
-      Group(id: 2, name: 'GROUP 2', color: const Color(0xFF06B6D4), membersID: []),
+      Group(id: 1, name: 'GROUP 1', color: const Color(0xFF8B5CF6)),
+      Group(id: 2, name: 'GROUP 2', color: const Color(0xFF06B6D4)),
     ];
 
     final today = DateTime.now();
 
     events = [
-      _event(1, 'Event 1', '1', '52.5', '13.4', today, 1, 4),
-      _event(2, 'Event 2', '1', '55.7', '37.6', today, 2, 5),
-      _event(3, 'Event 3', '2', '39.9', '32.9', today, 3, 7),
-      _event(4, 'Event 4', '2', '51.2', '71.5', today, 0, 3),
-      _event(5, 'Event 5', '1', '43.2', '76.9', today, 4, 7),
-      _event(6, 'Event 6', '1', '55.0', '82.9', today, 5, 8),
+      _event(1, 'Event 1', 1, '52.5', '13.4', today, 1, 4),
+      _event(2, 'Event 2', 1, '55.7', '37.6', today, 2, 5),
+      _event(3, 'Event 3', 2, '39.9', '32.9', today, 3, 7),
+      _event(4, 'Event 4', 2, '51.2', '71.5', today, 0, 3),
+      _event(5, 'Event 5', 1, '43.2', '76.9', today, 4, 7),
+      _event(6, 'Event 6', 1, '55.0', '82.9', today, 5, 8),
       ..._buildAdvancedEvents(today),
     ];
   }
 
-  static Event _event(int id, String title, String groupID, String lat,
+  static Event _event(int id, String title, int groupId, String lat,
       String lng, DateTime base, int startHour, int endHour) {
     return Event(
       id: id,
       title: title,
       description: '',
-      tags: [],
-      category: '',
+      categoryId: 1,
       startdate: DateTime(base.year, base.month, base.day, startHour),
       enddate: DateTime(base.year, base.month, base.day, endHour),
       mediapath: '',
-      commentsID: [],
-      createdByID: '',
-      groupID: groupID,
+      createdById: 1,
+      groupId: groupId,
       lat: lat,
       lng: lng,
     );
@@ -136,7 +134,7 @@ class MapController extends ChangeNotifier {
       return _event(
         100 + i,
         'Event ${i + 1}',
-        i.isEven ? '1' : '2',
+        i.isEven ? 1 : 2,
         '43.8',
         '87.6',
         base,
