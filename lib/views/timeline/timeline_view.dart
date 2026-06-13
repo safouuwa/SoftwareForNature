@@ -23,18 +23,17 @@ class TimelineView extends StatelessWidget {
     return Column(
       children: [
         Padding(
-              padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TimeRangeSelector(
-                  initialAnchor: timelineController.currentTimeView.start,
-                  initialPreset:
-                      guessPreset(timelineController.currentTimeView),
-                  onChange: (anchor, preset, end) =>
-                      applyPreset(timelineController, anchor, preset, end),
-                ),
-              ),
+          padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TimeRangeSelector(
+              initialAnchor: timelineController.currentTimeView.start,
+              initialPreset: guessPreset(timelineController.currentTimeView),
+              onChange: (anchor, preset, end) =>
+                  applyPreset(timelineController, anchor, preset, end),
             ),
+          ),
+        ),
         Spacer(),
         Align(
           alignment: Alignment.bottomCenter,
@@ -45,7 +44,9 @@ class TimelineView extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       const Spacer(),
@@ -65,7 +66,10 @@ class TimelineView extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   color: Colors.grey.shade200,
                   child: Row(
                     children: [
@@ -80,11 +84,38 @@ class TimelineView extends StatelessWidget {
                       ),
                       Expanded(
                         child: Text(
-                          '${formatDate(timelineController.currentTimeView.start)}  -  ${formatDate(timelineController.currentTimeView.end)}',
+                          '${formatDate(timelineController.baseTimeView.start)}  -  ${formatDate(timelineController.baseTimeView.end)}',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
+                      if ((timelineController.baseTimeView.start.isBefore(
+                                DateTime.now(),
+                              ) ||
+                              timelineController.baseTimeView.start.isAfter(
+                                DateTime.now(),
+                              )) &&
+                          (timelineController.baseTimeView.end.isAfter(
+                                DateTime.now(),
+                              ) ||
+                              timelineController.baseTimeView.end.isBefore(
+                                DateTime.now(),
+                              )))
+                        IconButton(
+                          onPressed: () {
+                            final now = DateTime.parse(
+                              DateTime.now().toString().split(' ')[0],
+                            );
+                            timelineController.updateBaseTimeView(
+                              DateTimeRange(
+                                start: now,
+                                end: now.add(const Duration(days: 1)),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.today),
+                          tooltip: 'Go to Today',
+                        ),
                       IconButton(
                         onPressed: () => shiftTimeViewByPreset(
                           timelineController,
@@ -99,7 +130,9 @@ class TimelineView extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 8),
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       const SizedBox(width: 160),
@@ -116,14 +149,17 @@ class TimelineView extends StatelessWidget {
                 ),
                 LayoutBuilder(
                   builder: (context, constraints) {
-                  final tickSet =
-                      buildTimeTicks(timelineController.currentTimeView);
-                  final ticks = tickSet.ticks;
-                    final timelineWidth =
-                        math.max(minTimelineWidth, constraints.maxWidth - 161);
+                    final tickSet = buildTimeTicks(
+                      timelineController.currentTimeView,
+                    );
+                    final ticks = tickSet.ticks;
+                    final timelineWidth = math.max(
+                      minTimelineWidth,
+                      constraints.maxWidth - 161,
+                    );
                     final availableWidth = math.max(0.0, timelineWidth - 24);
                     final segmentWidth = availableWidth / ticks.length;
-        
+
                     return SizedBox(
                       height: 26,
                       child: Row(
@@ -136,7 +172,9 @@ class TimelineView extends StatelessWidget {
                               child: SizedBox(
                                 width: timelineWidth,
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
                                   child: Row(
                                     children: [
                                       for (final tick in ticks)
@@ -145,10 +183,13 @@ class TimelineView extends StatelessWidget {
                                           child: Align(
                                             alignment: Alignment.centerLeft,
                                             child: Text(
-                                                formatTick(tick, tickSet.timeTick),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall,
+                                              formatTick(
+                                                tick,
+                                                tickSet.timeTick,
+                                              ),
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
                                             ),
                                           ),
                                         ),
@@ -163,7 +204,7 @@ class TimelineView extends StatelessWidget {
                     );
                   },
                 ),
-                
+
                 Expanded(
                   child: Scrollbar(
                     controller: verticalController,
@@ -197,7 +238,6 @@ class TimelineView extends StatelessWidget {
   }
 }
 
-
 class GroupWidget extends StatelessWidget {
   const GroupWidget({super.key, this.group});
 
@@ -208,12 +248,13 @@ class GroupWidget extends StatelessWidget {
     return Container(
       height: 35,
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration( //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+      decoration: BoxDecoration(
+        //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
         color: group?['Color'] == 'blue'
             ? Colors.blueAccent
             : group?['Color'] == 'green'
-                ? Colors.greenAccent
-                : Colors.redAccent,
+            ? Colors.greenAccent
+            : Colors.redAccent,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
