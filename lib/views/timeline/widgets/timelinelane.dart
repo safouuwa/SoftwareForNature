@@ -158,6 +158,12 @@ class TimelineLane extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 24),
+                        Align(
+                          alignment: Alignment.bottomRight,
+                          child: InkWell(
+                            onTap: () => timelineController.shiftToTop(category),
+                            child: Icon(Icons.drag_handle)))
                       ],
                     ),
                   ),

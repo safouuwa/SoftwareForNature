@@ -33,6 +33,20 @@ class TimelineController extends ChangeNotifier {
     notifyListeners();
   }
 
+  shiftToTop(String category) {
+    final index = categories.indexOf(category);
+    if (index == -1) return;
+
+    final newIndex = 0;
+    if (newIndex == index) return;
+
+    final updated = List<String>.from(categories);
+    final item = updated.removeAt(index);
+    updated.insert(newIndex, item);
+    categories = updated;
+    notifyListeners();
+  }
+
   Map<String, String>? getGroupForEvent(Map<String, String> event) {
     final groupName = event['Group'];
     if (groupName == null) {
