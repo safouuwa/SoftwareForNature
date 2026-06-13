@@ -43,45 +43,26 @@ class TimelineView extends StatelessWidget {
             width: MediaQuery.sizeOf(context).width,
             child: Column(
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final minimapWidth =
-                              math.min(constraints.maxWidth, 250.0);
-                    
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: SizedBox(
-                              width: minimapWidth,
-                              child: TimelineMinimap(
-                                controller: timelineController,
-                                height: minimapHeight,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    Spacer(),
-                    Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: SizedBox(
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      const Spacer(),
+                      SizedBox(
                         width: 200,
                         child: Wrap(
                           spacing: 8,
                           runSpacing: 8,
+                          alignment: WrapAlignment.end,
                           children: [
                             for (final group in timelineController.groups)
                               GroupWidget(group: group),
                           ],
                         ),
                       ),
-                    )
-                  ],
+                    ],
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -112,6 +93,23 @@ class TimelineView extends StatelessWidget {
                         ),
                         icon: const Icon(Icons.chevron_right),
                         tooltip: 'Next',
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 8),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 160),
+                      const VerticalDivider(width: 1),
+                      Expanded(
+                        child: TimelineMinimap(
+                          controller: timelineController,
+                          height: minimapHeight,
+                          verticalController: verticalController,
+                        ),
                       ),
                     ],
                   ),

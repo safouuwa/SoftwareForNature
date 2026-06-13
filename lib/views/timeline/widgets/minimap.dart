@@ -3,34 +3,84 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
-class TimelineMinimap extends StatelessWidget {
+class TimelineMinimap extends StatefulWidget {
   const TimelineMinimap({
     required this.controller,
     required this.height,
+    this.verticalController,
   });
 
   final TimelineController controller;
   final double height;
+  final ScrollController? verticalController;
+
+  @override
+  State<TimelineMinimap> createState() => _TimelineMinimapState();
+}
+
+class _TimelineMinimapState extends State<TimelineMinimap> {
+  @override
+  void initState() {
+    super.initState();
+    widget.verticalController?.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant TimelineMinimap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.verticalController != widget.verticalController) {
+      oldWidget.verticalController?.removeListener(_onScroll);
+      widget.verticalController?.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.verticalController?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final viewportLeft = controller.positionForRangeIn(
-          controller.currentTimeView.start,
-          controller.baseTimeView,
+        final viewportLeft = widget.controller.positionForRangeIn(
+          widget.controller.currentTimeView.start,
+          widget.controller.baseTimeView,
           width,
         );
-        final viewportWidth = controller.widthForRangeIn(
-          controller.currentTimeView.start,
-          controller.currentTimeView.end,
-          controller.baseTimeView,
+        final viewportWidth = widget.controller.widthForRangeIn(
+          widget.controller.currentTimeView.start,
+          widget.controller.currentTimeView.end,
+          widget.controller.baseTimeView,
           width,
         );
 
+
+        var verticalTopFraction = 0.0;
+        var verticalHeightFraction = 1.0;
+        final scroll = widget.verticalController;
+        if (scroll != null && scroll.hasClients && scroll.position.hasContentDimensions) {
+          final position = scroll.position;
+          final totalContent =
+              position.maxScrollExtent + position.viewportDimension;
+          if (totalContent > 0) {
+            verticalHeightFraction =
+                (position.viewportDimension / totalContent).clamp(0.0, 1.0);
+            verticalTopFraction =
+                (position.pixels / totalContent).clamp(0.0, 1.0);
+          }
+        }
+
         return SizedBox(
-          height: height,
+          height: widget.height,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
@@ -40,13 +90,17 @@ class TimelineMinimap extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: _MinimapEvents(controller: controller),
+                  child: _MinimapEvents(controller: widget.controller),
                 ),
                 _MinimapViewport(
-                  controller: controller,
+                  controller: widget.controller,
+                  verticalController: widget.verticalController,
                   left: viewportLeft,
                   width: viewportWidth,
                   totalWidth: width,
+                  totalHeight: widget.height,
+                  verticalTopFraction: verticalTopFraction,
+                  verticalHeightFraction: verticalHeightFraction,
                 ),
               ],
             ),
@@ -159,15 +213,23 @@ class _MinimapEventsPainter extends CustomPainter {
 class _MinimapViewport extends StatelessWidget {
   const _MinimapViewport({
     required this.controller,
+    required this.verticalController,
     required this.left,
     required this.width,
     required this.totalWidth,
+    required this.totalHeight,
+    required this.verticalTopFraction,
+    required this.verticalHeightFraction,
   });
 
   final TimelineController controller;
+  final ScrollController? verticalController;
   final double left;
   final double width;
   final double totalWidth;
+  final double totalHeight;
+  final double verticalTopFraction;
+  final double verticalHeightFraction;
 
   static const double _handleWidth = 16;
   static const double _minWidth = 24;
@@ -188,12 +250,37 @@ class _MinimapViewport extends StatelessWidget {
     controller.updateCurrentTimeView(range);
   }
 
+  void _updateVertical(double deltaY) {
+    final scroll = verticalController;
+    if (scroll == null ||
+        !scroll.hasClients ||
+        !scroll.position.hasContentDimensions) {
+      return;
+    }
+
+    final totalContent =
+        scroll.position.maxScrollExtent + scroll.position.viewportDimension;
+    if (totalContent <= 0 || totalHeight <= 0) {
+      return;
+    }
+
+    final scrollDelta = (deltaY / totalHeight) * totalContent;
+    final nextOffset = (scroll.position.pixels + scrollDelta)
+        .clamp(scroll.position.minScrollExtent, scroll.position.maxScrollExtent);
+    scroll.jumpTo(nextOffset);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final zoneTop = (verticalTopFraction * totalHeight).clamp(0.0, totalHeight);
+    final rawHeight = verticalHeightFraction * totalHeight;
+    double zoneHeight =
+        rawHeight.clamp(0.0, math.max(0.0, totalHeight - zoneTop));
+
     return Positioned(
       left: left,
-      top: 6,
-      bottom: 6,
+      top: zoneTop,
+      height: zoneHeight,
       width: width,
       child: Stack(
         children: [
@@ -201,6 +288,9 @@ class _MinimapViewport extends StatelessWidget {
             child: GestureDetector(
               onHorizontalDragUpdate: (details) {
                 _updateRange(left + details.delta.dx, width);
+              },
+              onVerticalDragUpdate: (details) {
+                _updateVertical(details.delta.dy);
               },
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -250,12 +340,14 @@ class _HandleGrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        width: 6,
-        height: 30,
-        decoration: BoxDecoration(
-          color: Colors.redAccent,
-          borderRadius: BorderRadius.circular(2),
+      child: Padding(
+        padding: const EdgeInsets.all(4.0),
+        child: Container(
+          width: 6,
+          decoration: BoxDecoration(
+            color: Colors.redAccent,
+            borderRadius: BorderRadius.circular(2),
+          ),
         ),
       ),
     );

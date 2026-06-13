@@ -11,9 +11,7 @@ class TimelineController extends ChangeNotifier {
     'Glacial',
     'Tropical',
     'Temperate',
-    'Arid',
     'Seismological',
-    'Volcanic',
   ];
 
   List<Map<String, String>> groups = [

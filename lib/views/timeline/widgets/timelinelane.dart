@@ -47,7 +47,7 @@ class TimelineLane extends StatefulWidget {
 }
 
 class _TimelineLaneState extends State<TimelineLane> {
-  static const double _laneHeight = 45.0;
+  static const double _laneHeight = 40.0;
   static const double _collapsedHeight = 48.0;
 
   bool _collapsed = false;
