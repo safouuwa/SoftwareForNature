@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
-
-import '../models/models.dart';
 
 class MapController extends ChangeNotifier {
   MapController() {
@@ -11,47 +9,42 @@ class MapController extends ChangeNotifier {
 
   static const double maxZoom = 19.0;
 
+
   final fm.MapController flutterMapController = fm.MapController();
 
-  List<Group> groups = [];
-  List<Event> events = [];
+  static const _group1 = 'group1';
+  static const _group2 = 'group2';
 
+  final List<Map<String, String>> groups = const [
+    {'id': _group1, 'name': 'GROUP 1', 'color': '0xFF8B5CF6'},
+    {'id': _group2, 'name': 'GROUP 2', 'color': '0xFF06B6D4'},
+  ];
+
+  List<Map<String, String>> _locations = const [];
+  Map<String, List<Map<String, String>>> _locationEvents = const {};
   final Map<String, int> _currentEventIndex = {};
   final Map<String, int> _clusterEventIndex = {};
   double _zoom = 3.2;
 
+  List<Map<String, String>> get locations => _locations;
   double get zoom => _zoom;
 
-  // Unique lat/lng points derived from all events (no duplicate coordinates).
-  List<({String lat, String lng})> get locationPoints {
-    final seen = <String>{};
-    final result = <({String lat, String lng})>[];
-    for (final e in events) {
-      if (seen.add('${e.lat},${e.lng}')) {
-        result.add((lat: e.lat, lng: e.lng));
-      }
-    }
-    return result;
+  List<Map<String, String>> eventsForLocation(String id) =>
+      _locationEvents[id] ?? const [];
+
+  int currentIndexForLocation(String id) => _currentEventIndex[id] ?? 0;
+
+  Map<String, String> currentEventForLocation(String id) {
+    final events = eventsForLocation(id);
+    if (events.isEmpty) return const {};
+    return events[currentIndexForLocation(id)];
   }
 
-  List<Event> eventsAtPoint(String lat, String lng) =>
-      events.where((e) => e.lat == lat && e.lng == lng).toList();
+  bool isAdvanced(String id) => eventsForLocation(id).length > 1;
 
-  int currentIndexForPoint(String lat, String lng) =>
-      _currentEventIndex['$lat,$lng'] ?? 0;
-
-  Event? currentEventForPoint(String lat, String lng) {
-    final evs = eventsAtPoint(lat, lng);
-    if (evs.isEmpty) return null;
-    return evs[currentIndexForPoint(lat, lng)];
-  }
-
-  bool isAdvancedPoint(String lat, String lng) =>
-      eventsAtPoint(lat, lng).length > 1;
-
-  Group? groupById(int id) {
+  Map<String, String>? groupById(String id) {
     for (final g in groups) {
-      if (g.id == id) return g;
+      if (g['id'] == id) return g;
     }
     return null;
   }
@@ -81,68 +74,59 @@ class MapController extends ChangeNotifier {
     flutterMapController.move(center, newZoom);
   }
 
-  void navigatePoint(String lat, String lng, int direction) {
-    final evs = eventsAtPoint(lat, lng);
-    final total = evs.length;
+  void navigateMarker(String id, int direction) {
+    final total = eventsForLocation(id).length;
     if (total == 0) return;
-    final key = '$lat,$lng';
-    final current = _currentEventIndex[key] ?? 0;
-    _currentEventIndex[key] = (current + direction + total) % total;
+    final current = _currentEventIndex[id] ?? 0;
+    _currentEventIndex[id] = (current + direction + total) % total;
     notifyListeners();
   }
 
   void _initData() {
-    groups = [
-      Group(id: 1, name: 'GROUP 1', color: const Color(0xFF8B5CF6), membersID: []),
-      Group(id: 2, name: 'GROUP 2', color: const Color(0xFF06B6D4), membersID: []),
+    _locations = const [
+      {'id': 'berlin', 'name': 'Berlin', 'lat': '52.5', 'lng': '13.4'},
+      {'id': 'moscow', 'name': 'Moscow', 'lat': '55.7', 'lng': '37.6'},
+      {'id': 'ankara', 'name': 'Ankara', 'lat': '39.9', 'lng': '32.9'},
+      {'id': 'astana', 'name': 'Astana', 'lat': '51.2', 'lng': '71.5'},
+      {'id': 'almaty', 'name': 'Almaty', 'lat': '43.2', 'lng': '76.9'},
+      {'id': 'novosibirsk', 'name': 'Novosibirsk', 'lat': '55.0', 'lng': '82.9'},
+      {'id': 'urumqi', 'name': 'Urumqi', 'lat': '43.8', 'lng': '87.6'},
     ];
-
-    final today = DateTime.now();
-
-    events = [
-      _event(1, 'Event 1', '1', '52.5', '13.4', today, 1, 4),
-      _event(2, 'Event 2', '1', '55.7', '37.6', today, 2, 5),
-      _event(3, 'Event 3', '2', '39.9', '32.9', today, 3, 7),
-      _event(4, 'Event 4', '2', '51.2', '71.5', today, 0, 3),
-      _event(5, 'Event 5', '1', '43.2', '76.9', today, 4, 7),
-      _event(6, 'Event 6', '1', '55.0', '82.9', today, 5, 8),
-      ..._buildAdvancedEvents(today),
-    ];
+    _locationEvents = {
+      'berlin': const [
+        {'id': 'e1', 'name': 'Event 1', 'groupId': _group1, 'startMinutes': '60', 'endMinutes': '240'},
+      ],
+      'moscow': const [
+        {'id': 'e2', 'name': 'Event 2', 'groupId': _group1, 'startMinutes': '120', 'endMinutes': '300'},
+      ],
+      'ankara': const [
+        {'id': 'e3', 'name': 'Event 3', 'groupId': _group2, 'startMinutes': '180', 'endMinutes': '420'},
+      ],
+      'astana': const [
+        {'id': 'e4', 'name': 'Event 4', 'groupId': _group2, 'startMinutes': '0', 'endMinutes': '180'},
+      ],
+      'almaty': const [
+        {'id': 'e5', 'name': 'Event 5', 'groupId': _group1, 'startMinutes': '240', 'endMinutes': '420'},
+      ],
+      'novosibirsk': const [
+        {'id': 'e6', 'name': 'Event 6', 'groupId': _group1, 'startMinutes': '300', 'endMinutes': '480'},
+      ],
+      'urumqi': _buildAdvancedEvents(),
+    };
   }
 
-  static Event _event(int id, String title, String groupID, String lat,
-      String lng, DateTime base, int startHour, int endHour) {
-    return Event(
-      id: id,
-      title: title,
-      description: '',
-      tags: [],
-      category: '',
-      startdate: DateTime(base.year, base.month, base.day, startHour),
-      enddate: DateTime(base.year, base.month, base.day, endHour),
-      mediapath: '',
-      commentsID: [],
-      createdByID: '',
-      groupID: groupID,
-      lat: lat,
-      lng: lng,
-    );
-  }
-
-  static List<Event> _buildAdvancedEvents(DateTime base) {
+  static List<Map<String, String>> _buildAdvancedEvents() {
     return List.generate(20, (i) {
-      final startHour = (i * 1) % 20;
-      final endHour = (startHour + 1 + (i % 3)).clamp(0, 24);
-      return _event(
-        100 + i,
-        'Event ${i + 1}',
-        i.isEven ? '1' : '2',
-        '43.8',
-        '87.6',
-        base,
-        startHour,
-        endHour,
-      );
+      final groupId = i.isEven ? _group1 : _group2;
+      final start = (i * 60) % 1200;
+      final end = (start + 90 + (i % 3) * 30).clamp(0, 1440);
+      return {
+        'id': 'e7_$i',
+        'name': 'Event ${i + 1}',
+        'groupId': groupId,
+        'startMinutes': '$start',
+        'endMinutes': '$end',
+      };
     });
   }
 }
