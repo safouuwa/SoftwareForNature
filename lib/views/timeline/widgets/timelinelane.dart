@@ -1,0 +1,385 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:softwarefornature/controllers/controllers.dart';
+
+class _EventTime {
+  _EventTime({
+    required this.event,
+    required this.start,
+    required this.end,
+  });
+
+  final Map<String, String> event;
+  final DateTime start;
+  final DateTime end;
+}
+
+class _EventLaneEntry {
+  _EventLaneEntry({
+    required this.event,
+    required this.laneIndex,
+  });
+
+  final Map<String, String> event;
+  final int laneIndex;
+}
+
+
+class TimelineLane extends StatelessWidget {
+  const TimelineLane({
+    super.key,
+    required this.controller,
+    required this.category,
+    required this.minTimelineWidth,
+    required this.eventHeight,
+    required this.rowBaseHeight,
+  });
+
+  final TimelineController controller;
+  final String category;
+  final double minTimelineWidth;
+  final double eventHeight;
+  final double rowBaseHeight;
+
+  static const double _laneHeight = 40.0;
+  static const double _collapsedHeight = 48.0;
+
+  List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
+    final parsed = <_EventTime>[];
+
+    for (final event in events) {
+      final startRaw = event['StartDate'];
+      final endRaw = event['EndDate'];
+
+      if (startRaw == null || endRaw == null) {
+        continue;
+      }
+
+      parsed.add(
+        _EventTime(
+          event: event,
+          start: DateTime.parse(startRaw),
+          end: DateTime.parse(endRaw),
+        ),
+      );
+    }
+
+    parsed.sort((a, b) => a.start.compareTo(b.start));
+
+    final lanes = <List<_EventTime>>[];
+    final placements = <_EventLaneEntry>[];
+
+    for (final item in parsed) {
+      var assignedLane = -1;
+
+      for (var i = 0; i < lanes.length; i++) {
+        final lane = lanes[i];
+        final overlaps = lane.any(
+          (existing) =>
+              item.start.isBefore(existing.end) &&
+              item.end.isAfter(existing.start),
+        );
+
+        if (!overlaps) {
+          assignedLane = i;
+          lane.add(item);
+          break;
+        }
+      }
+
+      if (assignedLane == -1) {
+        lanes.add([item]);
+        assignedLane = lanes.length - 1;
+      }
+
+      placements.add(
+        _EventLaneEntry(
+          event: item.event,
+          laneIndex: assignedLane,
+        ),
+      );
+    }
+
+    return placements;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final timelineController = controller;
+    final collapsed = timelineController.isCollapsed(category);
+
+    return SingleChildScrollView(
+      child: LayoutBuilder(
+        builder: (context, rowConstraints) {
+          final placements = _buildLanes(timelineController.getEventsForRow(category));
+          final laneHeight = _laneHeight;
+          final laneCount = placements.isEmpty
+              ? 1
+              : placements.map((e) => e.laneIndex).reduce(math.max) + 1;
+          final neededHeight = laneCount * laneHeight + 16;
+          final rowHeight = collapsed
+              ? _collapsedHeight
+              : math.max(rowBaseHeight, neededHeight);
+
+          return SizedBox(
+            height: rowHeight,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 160,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Stack(
+                      children: [
+                        IconButton(
+                          alignment: Alignment.topRight,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 24,
+                            minHeight: 24,
+                          ),
+                          iconSize: 20,
+                          icon: Icon(
+                            collapsed
+                                ? Icons.chevron_right
+                                : Icons.expand_more,
+                          ),
+                          tooltip: collapsed ? 'Expand' : 'Collapse',
+                          onPressed: () {
+                            timelineController.toggleCollapsed(category);
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        Center(
+                          child: Text(
+                            category,
+                            style: Theme.of(context).textTheme.titleSmall,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        Align(
+                          alignment: Alignment.bottomRight,
+                          child: InkWell(
+                            onTap: () => timelineController.shiftToTop(category),
+                            child: Icon(Icons.arrow_upward)))
+                      ],
+                    ),
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final timelineWidth = math.max(
+                        minTimelineWidth,
+                        constraints.maxWidth,
+                      );
+
+                      return SizedBox(
+                        width: timelineWidth,
+                        height: rowHeight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                          ),
+                          child: collapsed
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: SizedBox.expand(
+                                    child: CustomPaint(
+                                      painter: _LanePreviewPainter(
+                                        controller: timelineController,
+                                        placements: placements,
+                                        timelineWidth: timelineWidth,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    child: Builder(
+                                      builder: (context) {
+                                        final totalLaneHeight =
+                                            laneCount * laneHeight;
+                                        final startTop =
+                                            (rowHeight - totalLaneHeight) / 2;
+
+                                        return Stack(
+                                          children: [
+                                            for (final placement in placements)
+                                              Builder(
+                                                builder: (context) {
+                                                  final event = placement.event;
+                                                  final start = DateTime.parse(
+                                                    event['StartDate']!,
+                                                  );
+                                                  final end = DateTime.parse(
+                                                    event['EndDate']!,
+                                                  );
+                                                  final clamped =
+                                                      timelineController
+                                                          .clampToView(
+                                                    start,
+                                                    end,
+                                                  );
+                                                  final left =
+                                                      timelineController
+                                                          .positionFor(
+                                                    clamped.start,
+                                                    timelineWidth,
+                                                  );
+                                                  final width =
+                                                      timelineController.widthFor(
+                                                    clamped.start,
+                                                    clamped.end,
+                                                    timelineWidth,
+                                                  );
+                                                  final top = startTop +
+                                                      placement.laneIndex *
+                                                          laneHeight;
+
+                                                  return Positioned(
+                                                    left: left,
+                                                    top: top,
+                                                    child: SizedBox(
+                                                      width: width,
+                                                      height: eventHeight,
+                                                      child: EventWidget(
+                                                        event: event,
+                                                        group: timelineController
+                                                            .getGroupForEvent(
+                                                                event),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+
+class EventWidget extends StatelessWidget {
+  const EventWidget({super.key, this.event, this.group});
+
+  final Map<String, String>? event;
+  final Map<String, String>? group;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 50,
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration( //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+        color: group?['Color'] == 'blue'
+            ? Colors.blueAccent
+            : group?['Color'] == 'green'
+                ? Colors.greenAccent
+                : Colors.redAccent,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        event?['Name'] ?? 'Unknown Event',
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+}
+
+class _LanePreviewPainter extends CustomPainter {
+  _LanePreviewPainter({
+    required this.controller,
+    required this.placements,
+    required this.timelineWidth,
+  });
+
+  final TimelineController controller;
+  final List<_EventLaneEntry> placements;
+  final double timelineWidth;
+
+  Color _colorFor(Map<String, String> event) { //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+    final color = controller.getGroupForEvent(event)?['Color'];
+    switch (color) {
+      case 'green':
+        return Colors.greenAccent.withValues(alpha: 0.55);
+      case 'red':
+        return Colors.redAccent.withValues(alpha: 0.55);
+      case 'blue':
+      default:
+        return Colors.blueAccent.withValues(alpha: 0.55);
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (placements.isEmpty) {
+      return;
+    }
+
+    final laneCount =
+        placements.map((e) => e.laneIndex).reduce(math.max) + 1;
+    final laneSlot = size.height / laneCount;
+    final barHeight = math.max(3.0, laneSlot * 0.55);
+    final paint = Paint();
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: 0.9);
+
+    for (final placement in placements) {
+      final event = placement.event;
+      final start = DateTime.parse(event['StartDate']!);
+      final end = DateTime.parse(event['EndDate']!);
+      final clamped = controller.clampToView(start, end);
+      final left = controller.positionFor(clamped.start, timelineWidth);
+      final width =
+          controller.widthFor(clamped.start, clamped.end, timelineWidth);
+      final top = placement.laneIndex * laneSlot + (laneSlot - barHeight) / 2;
+      final rect = Rect.fromLTWH(
+        left,
+        top,
+        math.max(2, width),
+        barHeight,
+      );
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
+
+      paint.color = _colorFor(event);
+      canvas.drawRRect(rrect, paint);
+      canvas.drawRRect(rrect, borderPaint);
+      
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LanePreviewPainter oldDelegate) {
+    return oldDelegate.placements != placements ||
+        oldDelegate.timelineWidth != timelineWidth;
+  }
+}
