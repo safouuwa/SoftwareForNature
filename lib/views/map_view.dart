@@ -118,7 +118,7 @@ class MapView extends StatelessWidget {
 
   List<fm.Marker> _buildMarkers(MainController controller) {
     final clusters = _computeClusters(
-        controller.locations, controller.flutterMapController);
+        controller.events.where((e) => e['lat'] != null && e['lng'] != null).toList(), controller.flutterMapController);
 
     return clusters.map((cluster) {
       return cluster.length == 1
@@ -129,15 +129,14 @@ class MapView extends StatelessWidget {
 
   fm.Marker _buildSingleMarker(
       Map<String, String> location, MainController controller) {
-    final id = location['id']!;
     final point = LatLng(
         double.parse(location['lat']!), double.parse(location['lng']!));
-    final event = controller.currentEventForLocation(id);
+    final event = controller.currentEventForLocation(point);
     final group = controller.groupById(event['groupId'] ?? '');
     final groupColor =
         group != null ? Color(int.parse(group['color']!)) : Colors.grey;
 
-    if (controller.isAdvanced(id)) {
+    if (controller.isAdvanced(point)) {
       return fm.Marker(
         point: point,
         width: 160,
@@ -148,9 +147,9 @@ class MapView extends StatelessWidget {
           startMinutes: int.parse(event['startMinutes'] ?? '0'),
           endMinutes: int.parse(event['endMinutes'] ?? '0'),
           groupColor: groupColor,
-          currentIndex: controller.currentIndexForLocation(id),
-          totalEvents: controller.eventsForLocation(id).length,
-          onNavigate: (dir) => controller.navigateMarker(id, dir),
+          currentIndex: controller.currentIndexForLocation(point.toString()),
+          totalEvents: controller.eventsForLocation(point).length,
+          onNavigate: (dir) => controller.navigateMarker(point, dir),
           onTap: () => controller.zoomToLocation(point),
         ),
       );
@@ -175,10 +174,10 @@ class MapView extends StatelessWidget {
       List<Map<String, String>> cluster, MainController controller) {
     final key = _clusterKey(cluster);
     final allEvents = cluster
-        .expand((l) => controller.eventsForLocation(l['id']!))
+        .expand((l) => controller.eventsForLocation(LatLng(double.parse(l['lat']!), double.parse(l['lng']!))))
         .toList()
-      ..sort((a, b) => int.parse(a['startMinutes']!)
-          .compareTo(int.parse(b['startMinutes']!)));
+      ..sort((a, b) => DateTime.parse(a['StartDate']!)
+          .compareTo(DateTime.parse(b['StartDate']!)));
     final index = controller.clusterEventIndex(key);
     final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
     final group = controller.groupById(event['groupId'] ?? '');

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 class MainController extends ChangeNotifier {
   MainController() {
-    _initData();
     rebuildFullTimeRange();
   }
   List<String> categories = [
@@ -317,30 +316,24 @@ class MainController extends ChangeNotifier {
 
   final fm.MapController flutterMapController = fm.MapController();
 
-  static const _group1 = 'group1';
-  static const _group2 = 'group2';
-
-  List<Map<String, String>> _locations = const [];
-  Map<String, List<Map<String, String>>> _locationEvents = const {};
   final Map<String, int> _currentEventIndex = {};
   final Map<String, int> _clusterEventIndex = {};
   double _zoom = 3.2;
 
-  List<Map<String, String>> get locations => _locations;
   double get zoom => _zoom;
 
-  List<Map<String, String>> eventsForLocation(String id) =>
-      _locationEvents[id] ?? const [];
+  List<Map<String, String>> eventsForLocation(LatLng point) =>
+      events.where((event) => event['lat'] == point.latitude.toString() && event['lng'] == point.longitude.toString()).toList();
 
   int currentIndexForLocation(String id) => _currentEventIndex[id] ?? 0;
 
-  Map<String, String> currentEventForLocation(String id) {
-    final events = eventsForLocation(id);
+  Map<String, String> currentEventForLocation(LatLng point) {
+    final events = eventsForLocation(point);
     if (events.isEmpty) return const {};
-    return events[currentIndexForLocation(id)];
+    return events[currentIndexForLocation(point.toString())];
   }
 
-  bool isAdvanced(String id) => eventsForLocation(id).length > 1;
+  bool isAdvanced(LatLng point) => eventsForLocation(point).length > 1;
 
   Map<String, String>? groupById(String id) {
     for (final g in groups) {
@@ -374,59 +367,13 @@ class MainController extends ChangeNotifier {
     flutterMapController.move(center, newZoom);
   }
 
-  void navigateMarker(String id, int direction) {
-    final total = eventsForLocation(id).length;
+  void navigateMarker(LatLng point, int direction) {
+    final total = eventsForLocation(point).length;
     if (total == 0) return;
-    final current = _currentEventIndex[id] ?? 0;
-    _currentEventIndex[id] = (current + direction + total) % total;
+    final current = _currentEventIndex[point.toString()] ?? 0;
+    _currentEventIndex[point.toString()] = (current + direction + total) % total;
     notifyListeners();
   }
 
-  void _initData() {
-    _locations = const [
-      {'id': 'berlin', 'name': 'Berlin', 'lat': '52.5', 'lng': '13.4'},
-      {'id': 'moscow', 'name': 'Moscow', 'lat': '55.7', 'lng': '37.6'},
-      {'id': 'ankara', 'name': 'Ankara', 'lat': '39.9', 'lng': '32.9'},
-      {'id': 'astana', 'name': 'Astana', 'lat': '51.2', 'lng': '71.5'},
-      {'id': 'almaty', 'name': 'Almaty', 'lat': '43.2', 'lng': '76.9'},
-      {'id': 'novosibirsk', 'name': 'Novosibirsk', 'lat': '55.0', 'lng': '82.9'},
-      {'id': 'urumqi', 'name': 'Urumqi', 'lat': '43.8', 'lng': '87.6'},
-    ];
-    _locationEvents = {
-      'berlin': const [
-        {'id': 'e1', 'name': 'Event 1', 'groupId': _group1, 'startMinutes': '60', 'endMinutes': '240'},
-      ],
-      'moscow': const [
-        {'id': 'e2', 'name': 'Event 2', 'groupId': _group1, 'startMinutes': '120', 'endMinutes': '300'},
-      ],
-      'ankara': const [
-        {'id': 'e3', 'name': 'Event 3', 'groupId': _group2, 'startMinutes': '180', 'endMinutes': '420'},
-      ],
-      'astana': const [
-        {'id': 'e4', 'name': 'Event 4', 'groupId': _group2, 'startMinutes': '0', 'endMinutes': '180'},
-      ],
-      'almaty': const [
-        {'id': 'e5', 'name': 'Event 5', 'groupId': _group1, 'startMinutes': '240', 'endMinutes': '420'},
-      ],
-      'novosibirsk': const [
-        {'id': 'e6', 'name': 'Event 6', 'groupId': _group1, 'startMinutes': '300', 'endMinutes': '480'},
-      ],
-      'urumqi': _buildAdvancedEvents(),
-    };
-  }
-
-  static List<Map<String, String>> _buildAdvancedEvents() {
-    return List.generate(20, (i) {
-      final groupId = i.isEven ? _group1 : _group2;
-      final start = (i * 60) % 1200;
-      final end = (start + 90 + (i % 3) * 30).clamp(0, 1440);
-      return {
-        'id': 'e7_$i',
-        'name': 'Event ${i + 1}',
-        'groupId': groupId,
-        'startMinutes': '$start',
-        'endMinutes': '$end',
-      };
-    });
-  }
+  
 }
