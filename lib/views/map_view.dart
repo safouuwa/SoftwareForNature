@@ -127,14 +127,20 @@ class MapView extends StatelessWidget {
     }).toList();
   }
 
+  int _minutesSinceMidnight(String? dateStr) {
+    if (dateStr == null) return 0;
+    final dt = DateTime.parse(dateStr);
+    return dt.hour * 60 + dt.minute;
+  }
+
   fm.Marker _buildSingleMarker(
       Map<String, String> location, MainController controller) {
     final point = LatLng(
         double.parse(location['lat']!), double.parse(location['lng']!));
     final event = controller.currentEventForLocation(point);
-    final group = controller.groupById(event['groupId'] ?? '');
+    final group = controller.getGroupForEvent(event);
     final groupColor =
-        group != null ? Color(int.parse(group['color']!)) : Colors.grey;
+        group != null ? Color(int.parse(group['Color']!)) : Colors.grey;
 
     if (controller.isAdvanced(point)) {
       return fm.Marker(
@@ -143,9 +149,9 @@ class MapView extends StatelessWidget {
         height: 106,
         alignment: const Alignment(0, 0.58),
         child: AdvancedMapMarker(
-          eventName: event['name'] ?? '',
-          startMinutes: int.parse(event['startMinutes'] ?? '0'),
-          endMinutes: int.parse(event['endMinutes'] ?? '0'),
+          eventName: event['Name'] ?? '',
+          startMinutes: _minutesSinceMidnight(event['StartDate']),
+          endMinutes: _minutesSinceMidnight(event['EndDate']),
           groupColor: groupColor,
           currentIndex: controller.currentIndexForLocation(point.toString()),
           totalEvents: controller.eventsForLocation(point).length,
@@ -161,9 +167,9 @@ class MapView extends StatelessWidget {
       height: 78,
       alignment: const Alignment(0, 0.45),
       child: StandardMapMarker(
-        eventName: event['name'] ?? '',
-        startMinutes: int.parse(event['startMinutes'] ?? '0'),
-        endMinutes: int.parse(event['endMinutes'] ?? '0'),
+        eventName: event['Name'] ?? '',
+        startMinutes: _minutesSinceMidnight(event['StartDate']),
+        endMinutes: _minutesSinceMidnight(event['EndDate']),
         groupColor: groupColor,
         onTap: () => controller.zoomToLocation(point),
       ),
@@ -180,9 +186,9 @@ class MapView extends StatelessWidget {
           .compareTo(DateTime.parse(b['StartDate']!)));
     final index = controller.clusterEventIndex(key);
     final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
-    final group = controller.groupById(event['groupId'] ?? '');
+    final group = controller.getGroupForEvent(event);
     final groupColor =
-        group != null ? Color(int.parse(group['color']!)) : Colors.grey;
+        group != null ? Color(int.parse(group['Color']!)) : Colors.grey;
 
     final centerLat = cluster
             .map((l) => double.parse(l['lat']!))
@@ -200,9 +206,9 @@ class MapView extends StatelessWidget {
       height: 106,
       alignment: const Alignment(0, 0.58),
       child: AdvancedMapMarker(
-        eventName: event['name'] ?? '',
-        startMinutes: int.parse(event['startMinutes'] ?? '0'),
-        endMinutes: int.parse(event['endMinutes'] ?? '0'),
+        eventName: event['Name'] ?? '',
+        startMinutes: _minutesSinceMidnight(event['StartDate']),
+        endMinutes: _minutesSinceMidnight(event['EndDate']),
         groupColor: groupColor,
         currentIndex: index,
         totalEvents: allEvents.length,
@@ -261,7 +267,7 @@ List<List<Map<String, String>>> _computeClusters(
 }
 
 String _clusterKey(List<Map<String, String>> cluster) {
-  return (cluster.map((l) => l['id']!).toList()..sort()).join(',');
+  return (cluster.map((l) => '${l['lat']},${l['lng']}').toList()..sort()).join('|');
 }
 
 class _ZoomButton extends StatelessWidget {
