@@ -189,11 +189,10 @@ class _MinimapEventsPainter extends CustomPainter {
         rowHeight * 0.6,
       );
 
-      paint.color = controller.getGroupForEvent(event)?['Color'] == 'blue'
-          ? Colors.blueAccent.withValues(alpha: 0.35)
-          : controller.getGroupForEvent(event)?['Color'] == 'green'
-              ? Colors.greenAccent.withValues(alpha: 0.35)
-              : Colors.redAccent.withValues(alpha: 0.35);
+      paint.color = controller.getGroupForEvent(event)?['Color'] != null
+          ? Color(int.parse(controller.getGroupForEvent(event)!['Color']!))
+              .withValues(alpha: 0.35)
+          : Colors.blueAccent.withValues(alpha: 0.35);
 
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(4)),

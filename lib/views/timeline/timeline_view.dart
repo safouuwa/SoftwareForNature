@@ -27,29 +27,6 @@ class TimelineView extends StatelessWidget {
         width: MediaQuery.sizeOf(context).width,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  SizedBox(
-                    width: 200,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.end,
-                      children: [
-                        for (final group in mainController.groups)
-                          GroupWidget(group: group),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -221,30 +198,3 @@ class TimelineView extends StatelessWidget {
   }
 }
 
-class GroupWidget extends StatelessWidget {
-  const GroupWidget({super.key, this.group});
-
-  final Map<String, String>? group;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 35,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
-        color: group?['Color'] == 'blue'
-            ? Colors.blueAccent
-            : group?['Color'] == 'green'
-            ? Colors.greenAccent
-            : Colors.redAccent,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        group?['Name'] ?? 'Unknown Group',
-        style: const TextStyle(color: Colors.white, fontSize: 12),
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-}

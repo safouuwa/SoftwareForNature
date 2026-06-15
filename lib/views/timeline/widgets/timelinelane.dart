@@ -296,12 +296,8 @@ class EventWidget extends StatelessWidget {
       height: 50,
       margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration( //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
-        color: group?['Color'] == 'blue'
-            ? Colors.blueAccent
-            : group?['Color'] == 'green'
-                ? Colors.greenAccent
-                : Colors.redAccent,
+      decoration: BoxDecoration(
+        color: group != null ? Color(int.parse(group!['Color']!)) : Colors.grey,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -324,17 +320,9 @@ class _LanePreviewPainter extends CustomPainter {
   final List<_EventLaneEntry> placements;
   final double timelineWidth;
 
-  Color _colorFor(Map<String, String> event) { //temporary color switcher, as we have only 3 template groups with set colours, in reality should check if color can be parsed
+  Color _colorFor(Map<String, String> event) { 
     final color = controller.getGroupForEvent(event)?['Color'];
-    switch (color) {
-      case 'green':
-        return Colors.greenAccent.withValues(alpha: 0.55);
-      case 'red':
-        return Colors.redAccent.withValues(alpha: 0.55);
-      case 'blue':
-      default:
-        return Colors.blueAccent.withValues(alpha: 0.55);
-    }
+    return color != null ? Color(int.parse(color)) : Colors.grey;
   }
 
   @override

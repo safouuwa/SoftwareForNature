@@ -18,9 +18,9 @@ class MainController extends ChangeNotifier {
   ];
 
   List<Map<String, String>> groups = [
-    {'Name': 'Group 1', 'Description': 'Description of Group 1', 'Color': 'blue'},
-    {'Name': 'Group 2', 'Description': 'Description of Group 2', 'Color': 'green'},
-    {'Name': 'Group 3', 'Description': 'Description of Group 3', 'Color': 'red'},
+    {'Name': 'Group 1', 'Description': 'Description of Group 1', 'Color': '0xff0000ff'},
+    {'Name': 'Group 2', 'Description': 'Description of Group 2', 'Color': '0xff008000'},
+    {'Name': 'Group 3', 'Description': 'Description of Group 3', 'Color': '0xff800000'},
   ];
 
   // Managing timelinelane collapse from here, since ListView disposes their own states when lane is out of view
@@ -58,7 +58,7 @@ class MainController extends ChangeNotifier {
 
     return groups.firstWhere(
       (group) => group['Name'] == groupName,
-      orElse: () => {'Name': groupName, 'Description': '', 'Color': 'blue'},
+      orElse: () => {'Name': groupName, 'Description': '', 'Color': '0xff0000ff'},
     );
   }
 
