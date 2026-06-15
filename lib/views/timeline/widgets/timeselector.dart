@@ -245,7 +245,7 @@ DateTimeRange rangeForPreset(DateTime date, String preset, {DateTime? end}) {
 }
 
 void applyPreset(
-  TimelineController controller,
+  MainController controller,
   DateTime anchor,
   String preset,
   DateTime? end,
@@ -403,7 +403,7 @@ DateTime addMonths(DateTime value, int months) {
 }
 
 void shiftTimeViewByPreset(
-  TimelineController controller,
+  MainController controller,
   String preset,
   int direction,
 ) {

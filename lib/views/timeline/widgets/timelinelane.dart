@@ -36,7 +36,7 @@ class TimelineLane extends StatelessWidget {
     required this.rowBaseHeight,
   });
 
-  final TimelineController controller;
+  final MainController controller;
   final String category;
   final double minTimelineWidth;
   final double eventHeight;
@@ -320,7 +320,7 @@ class _LanePreviewPainter extends CustomPainter {
     required this.timelineWidth,
   });
 
-  final TimelineController controller;
+  final MainController controller;
   final List<_EventLaneEntry> placements;
   final double timelineWidth;
 

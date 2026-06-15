@@ -10,7 +10,7 @@ class TimelineMinimap extends StatefulWidget {
     this.verticalController,
   });
 
-  final TimelineController controller;
+  final MainController controller;
   final double height;
   final ScrollController? verticalController;
 
@@ -114,7 +114,7 @@ class _TimelineMinimapState extends State<TimelineMinimap> {
 class _MinimapEvents extends StatelessWidget {
   const _MinimapEvents({required this.controller});
 
-  final TimelineController controller;
+  final MainController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +140,7 @@ class _MinimapEventsPainter extends CustomPainter {
   final List<Map<String, String>> events;
   final List<String> categories;
   final DateTimeRange viewRange;
-  final TimelineController controller;
+  final MainController controller;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -222,7 +222,7 @@ class _MinimapViewport extends StatelessWidget {
     required this.verticalHeightFraction,
   });
 
-  final TimelineController controller;
+  final MainController controller;
   final ScrollController? verticalController;
   final double left;
   final double width;

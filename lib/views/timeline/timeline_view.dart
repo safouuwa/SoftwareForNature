@@ -1,239 +1,222 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'widgets/widgets.dart';
 import 'package:softwarefornature/utilities/utilities.dart';
 
 class TimelineView extends StatelessWidget {
-  const TimelineView({super.key});
+  const TimelineView({super.key, required this.mainController});
+
+  final MainController mainController;
 
   @override
   Widget build(BuildContext context) {
-    final timelineController = context.watch<TimelineController>();
     final verticalController = ScrollController();
     const minTimelineWidth = 1200.0;
     const eventHeight = 50.0;
     const minimapHeight = 80.0;
     const rowBaseHeight = 150.0;
 
-    final activePreset = guessPreset(timelineController.currentTimeView);
+    final activePreset = guessPreset(mainController.currentTimeView);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TimeRangeSelector(
-              initialAnchor: timelineController.currentTimeView.start,
-              initialPreset: guessPreset(timelineController.currentTimeView),
-              onChange: (anchor, preset, end) =>
-                  applyPreset(timelineController, anchor, preset, end),
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.5,
+        width: MediaQuery.sizeOf(context).width,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              child: Row(
+                children: [
+                  const Spacer(),
+                  SizedBox(
+                    width: 200,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        for (final group in mainController.groups)
+                          GroupWidget(group: group),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
-        Spacer(),
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.5,
-            width: MediaQuery.sizeOf(context).width,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              color: Colors.grey.shade200,
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => shiftTimeViewByPreset(
+                      mainController,
+                      activePreset,
+                      -1,
+                    ),
+                    icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Previous',
                   ),
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      SizedBox(
-                        width: 200,
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          alignment: WrapAlignment.end,
-                          children: [
-                            for (final group in timelineController.groups)
-                              GroupWidget(group: group),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Expanded(
+                    child: Text(
+                      '${formatDate(mainController.baseTimeView.start)}  -  ${formatDate(mainController.baseTimeView.end)}',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                  if ((mainController.baseTimeView.start.isBefore(
+                            DateTime.now(),
+                          ) ||
+                          mainController.baseTimeView.start.isAfter(
+                            DateTime.now(),
+                          )) &&
+                      (mainController.baseTimeView.end.isAfter(
+                            DateTime.now(),
+                          ) ||
+                          mainController.baseTimeView.end.isBefore(
+                            DateTime.now(),
+                          )))
+                    IconButton(
+                      onPressed: () {
+                        final now = DateTime.parse(
+                          DateTime.now().toString().split(' ')[0],
+                        );
+                        mainController.updateBaseTimeView(
+                          DateTimeRange(
+                            start: now,
+                            end: now.add(const Duration(days: 1)),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.today),
+                      tooltip: 'Go to Today',
+                    ),
+                  IconButton(
+                    onPressed: () => shiftTimeViewByPreset(
+                      mainController,
+                      activePreset,
+                      1,
+                    ),
+                    icon: const Icon(Icons.chevron_right),
+                    tooltip: 'Next',
                   ),
-                  color: Colors.grey.shade200,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => shiftTimeViewByPreset(
-                          timelineController,
-                          activePreset,
-                          -1,
-                        ),
-                        icon: const Icon(Icons.chevron_left),
-                        tooltip: 'Previous',
-                      ),
-                      Expanded(
-                        child: Text(
-                          '${formatDate(timelineController.baseTimeView.start)}  -  ${formatDate(timelineController.baseTimeView.end)}',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ),
-                      if ((timelineController.baseTimeView.start.isBefore(
-                                DateTime.now(),
-                              ) ||
-                              timelineController.baseTimeView.start.isAfter(
-                                DateTime.now(),
-                              )) &&
-                          (timelineController.baseTimeView.end.isAfter(
-                                DateTime.now(),
-                              ) ||
-                              timelineController.baseTimeView.end.isBefore(
-                                DateTime.now(),
-                              )))
-                        IconButton(
-                          onPressed: () {
-                            final now = DateTime.parse(
-                              DateTime.now().toString().split(' ')[0],
-                            );
-                            timelineController.updateBaseTimeView(
-                              DateTimeRange(
-                                start: now,
-                                end: now.add(const Duration(days: 1)),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.today),
-                          tooltip: 'Go to Today',
-                        ),
-                      IconButton(
-                        onPressed: () => shiftTimeViewByPreset(
-                          timelineController,
-                          activePreset,
-                          1,
-                        ),
-                        icon: const Icon(Icons.chevron_right),
-                        tooltip: 'Next',
-                      ),
-                    ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 160),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: TimelineMinimap(
+                      controller: mainController,
+                      height: minimapHeight,
+                      verticalController: verticalController,
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
+                ],
+              ),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final tickSet = buildTimeTicks(
+                  mainController.currentTimeView,
+                );
+                final ticks = tickSet.ticks;
+                final timelineWidth = math.max(
+                  minTimelineWidth,
+                  constraints.maxWidth - 161,
+                );
+                final availableWidth = math.max(0.0, timelineWidth - 24);
+                final segmentWidth = availableWidth / ticks.length;
+    
+                return SizedBox(
+                  height: 26,
                   child: Row(
                     children: [
                       const SizedBox(width: 160),
                       const VerticalDivider(width: 1),
                       Expanded(
-                        child: TimelineMinimap(
-                          controller: timelineController,
-                          height: minimapHeight,
-                          verticalController: verticalController,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: timelineWidth,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  for (final tick in ticks)
+                                    SizedBox(
+                                      width: segmentWidth,
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          formatTick(
+                                            tick,
+                                            tickSet.timeTick,
+                                          ),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final tickSet = buildTimeTicks(
-                      timelineController.currentTimeView,
-                    );
-                    final ticks = tickSet.ticks;
-                    final timelineWidth = math.max(
-                      minTimelineWidth,
-                      constraints.maxWidth - 161,
-                    );
-                    final availableWidth = math.max(0.0, timelineWidth - 24);
-                    final segmentWidth = availableWidth / ticks.length;
-
-                    return SizedBox(
-                      height: 26,
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 160),
-                          const VerticalDivider(width: 1),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: SizedBox(
-                                width: timelineWidth,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      for (final tick in ticks)
-                                        SizedBox(
-                                          width: segmentWidth,
-                                          child: Align(
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(
-                                              formatTick(
-                                                tick,
-                                                tickSet.timeTick,
-                                              ),
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.labelSmall,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                );
+              },
+            ),
+    
+            Expanded(
+              child: Scrollbar(
+                controller: verticalController,
+                thumbVisibility: true,
+                child: ListView.separated(
+                  controller: verticalController,
+                  itemCount: mainController.categories.length,
+                  separatorBuilder: (context, index) =>
+                      Divider(height: 1, color: Colors.grey.shade300),
+                  itemBuilder: (context, index) {
+                    final category = mainController.categories[index];
+    
+                    return TimelineLane(
+                      key: ValueKey(category),
+                      controller: mainController,
+                      category: category,
+                      minTimelineWidth: minTimelineWidth,
+                      eventHeight: eventHeight,
+                      rowBaseHeight: rowBaseHeight,
                     );
                   },
                 ),
-
-                Expanded(
-                  child: Scrollbar(
-                    controller: verticalController,
-                    thumbVisibility: true,
-                    child: ListView.separated(
-                      controller: verticalController,
-                      itemCount: timelineController.categories.length,
-                      separatorBuilder: (context, index) =>
-                          Divider(height: 1, color: Colors.grey.shade300),
-                      itemBuilder: (context, index) {
-                        final category = timelineController.categories[index];
-
-                        return TimelineLane(
-                          key: ValueKey(category),
-                          controller: timelineController,
-                          category: category,
-                          minTimelineWidth: minTimelineWidth,
-                          eventHeight: eventHeight,
-                          rowBaseHeight: rowBaseHeight,
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

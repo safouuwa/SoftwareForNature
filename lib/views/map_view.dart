@@ -5,124 +5,118 @@ import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
-import '../controllers/map_controller.dart';
+import '../controllers/controllers.dart';
 import '../widgets/advanced_map_marker.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
 class MapView extends StatelessWidget {
-  const MapView({super.key});
+  const MapView({super.key, required this.mainController});
+
+  final MainController mainController;
 
   @override
   Widget build(BuildContext context) {
     // context.read: MapView itself must NOT rebuild on every zoom event.
-    // Clustering updates are handled by Consumer<MapController> inside
+    // Clustering updates are handled by Consumer<MainController> inside
     // FlutterMap.children so only the MarkerLayer rebuilds, not FlutterMap.
     // This prevents new MapOptions objects from being created mid-gesture,
     // which is what triggered the camera-constraint assertion.
-    final controller = context.read<MapController>();
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 36),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final minZoom =
-                      (log(constraints.maxWidth / 256) / log(2))
-                          .clamp(2.0, 5.0);
-
-                  return Stack(
-                    children: [
-                      fm.FlutterMap(
-                        mapController: controller.flutterMapController,
-                        options: fm.MapOptions(
-                          minZoom: minZoom,
-                          maxZoom: MapController.maxZoom,
-                          initialCenter: const LatLng(50.0, 65.0),
-                          initialZoom: 3.2,
-                          cameraConstraint: fm.CameraConstraint.contain(
-                            bounds: fm.LatLngBounds(
-                              const LatLng(-85.06, -180),
-                              const LatLng(85.06, 180),
-                            ),
+    return Center(
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final minZoom =
+                    (log(constraints.maxWidth / 256) / log(2))
+                        .clamp(2.0, 5.0);
+        
+                return Stack(
+                  children: [
+                    fm.FlutterMap(
+                      mapController: mainController.flutterMapController,
+                      options: fm.MapOptions(
+                        minZoom: minZoom,
+                        maxZoom: MainController.maxZoom,
+                        initialCenter: const LatLng(50.0, 65.0),
+                        initialZoom: 3.2,
+                        cameraConstraint: fm.CameraConstraint.contain(
+                          bounds: fm.LatLngBounds(
+                            const LatLng(-85.06, -180),
+                            const LatLng(85.06, 180),
                           ),
-                          onMapEvent: (event) =>
-                              controller.onZoomChanged(event.camera.zoom),
                         ),
-                        children: [
-                          fm.TileLayer(
-                            urlTemplate:
-                                'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                            subdomains: const ['a', 'b', 'c', 'd'],
-                            userAgentPackageName:
-                                'com.example.softwarefornature',
+                        onMapEvent: (event) =>
+                            mainController.onZoomChanged(event.camera.zoom),
+                      ),
+                      children: [
+                        fm.TileLayer(
+                          urlTemplate:
+                              'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                          subdomains: const ['a', 'b', 'c', 'd'],
+                          userAgentPackageName:
+                              'com.example.softwarefornature',
+                        ),
+                        // Consumer re-builds only the MarkerLayer on zoom
+                        // changes (for clustering), leaving FlutterMap and
+                        // its options untouched.
+                        Consumer<MainController>(
+                          builder: (context, ctrl, _) => fm.MarkerLayer(
+                            markers: _buildMarkers(ctrl),
                           ),
-                          // Consumer re-builds only the MarkerLayer on zoom
-                          // changes (for clustering), leaving FlutterMap and
-                          // its options untouched.
-                          Consumer<MapController>(
-                            builder: (context, ctrl, _) => fm.MarkerLayer(
-                              markers: _buildMarkers(ctrl),
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      bottom: 16,
+                      right: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ZoomButton(
+                            icon: Icons.add,
+                            onTap: () => mainController.flutterMapController.move(
+                              mainController.flutterMapController.camera.center,
+                              mainController.flutterMapController.camera.zoom + 1,
                             ),
                           ),
+                          const SizedBox(height: 4),
+                          _ZoomButton(
+                            icon: Icons.remove,
+                            onTap: () => mainController.flutterMapController.move(
+                              mainController.flutterMapController.camera.center,
+                              mainController.flutterMapController.camera.zoom - 1,
+                            ),
+                          ),
+                          // const SizedBox(height: 12),
+                          // MapGroupLegend(groups: mainController.groups),
                         ],
                       ),
-                      Positioned(
-                        bottom: 16,
-                        right: 16,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _ZoomButton(
-                              icon: Icons.add,
-                              onTap: () => controller.flutterMapController.move(
-                                controller.flutterMapController.camera.center,
-                                controller.flutterMapController.camera.zoom + 1,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            _ZoomButton(
-                              icon: Icons.remove,
-                              onTap: () => controller.flutterMapController.move(
-                                controller.flutterMapController.camera.center,
-                                controller.flutterMapController.camera.zoom - 1,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            MapGroupLegend(groups: controller.groups),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 
-  List<fm.Marker> _buildMarkers(MapController controller) {
+  List<fm.Marker> _buildMarkers(MainController controller) {
     final clusters = _computeClusters(
         controller.locations, controller.flutterMapController);
 
@@ -134,7 +128,7 @@ class MapView extends StatelessWidget {
   }
 
   fm.Marker _buildSingleMarker(
-      Map<String, String> location, MapController controller) {
+      Map<String, String> location, MainController controller) {
     final id = location['id']!;
     final point = LatLng(
         double.parse(location['lat']!), double.parse(location['lng']!));
@@ -178,7 +172,7 @@ class MapView extends StatelessWidget {
   }
 
   fm.Marker _buildClusterMarker(
-      List<Map<String, String>> cluster, MapController controller) {
+      List<Map<String, String>> cluster, MainController controller) {
     final key = _clusterKey(cluster);
     final allEvents = cluster
         .expand((l) => controller.eventsForLocation(l['id']!))
