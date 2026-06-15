@@ -24,4 +24,18 @@ class Event {
   final int groupId;
   final String lat;
   final String lng;
+
+  factory Event.fromMap(Map<String, Object?> map) => Event(
+        id:          map['id'] as int,
+        title:       map['title'] as String,
+        description: map['description'] as String,
+        categoryId:  map['category_id'] as int,
+        startdate:   DateTime.parse(map['startdate'] as String),
+        enddate:     DateTime.parse(map['enddate'] as String),
+        mediapath:   map['mediapath'] as String,
+        createdById: map['created_by_id'] as int,
+        groupId:     map['group_id'] as int,
+        lat:         map['lat'] as String,
+        lng:         map['lng'] as String,
+      );
 }

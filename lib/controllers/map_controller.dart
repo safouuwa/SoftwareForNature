@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 
+import '../data/database_helper.dart';
 import '../models/models.dart';
 
 class MapController extends ChangeNotifier {
   MapController() {
-    _initData();
+    _loadFromDatabase();
   }
 
   static const double maxZoom = 19.0;
@@ -91,56 +92,15 @@ class MapController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _initData() {
-    groups = [
-      Group(id: 1, name: 'GROUP 1', color: const Color(0xFF8B5CF6)),
-      Group(id: 2, name: 'GROUP 2', color: const Color(0xFF06B6D4)),
-    ];
+  Future<void> _loadFromDatabase() async {
+    final db = await DatabaseHelper.instance.database;
 
-    final today = DateTime.now();
+    final groupRows = await db.query('groups');
+    groups = groupRows.map(Group.fromMap).toList();
 
-    events = [
-      _event(1, 'Event 1', 1, '52.5', '13.4', today, 1, 4),
-      _event(2, 'Event 2', 1, '55.7', '37.6', today, 2, 5),
-      _event(3, 'Event 3', 2, '39.9', '32.9', today, 3, 7),
-      _event(4, 'Event 4', 2, '51.2', '71.5', today, 0, 3),
-      _event(5, 'Event 5', 1, '43.2', '76.9', today, 4, 7),
-      _event(6, 'Event 6', 1, '55.0', '82.9', today, 5, 8),
-      ..._buildAdvancedEvents(today),
-    ];
-  }
+    final eventRows = await db.query('events');
+    events = eventRows.map(Event.fromMap).toList();
 
-  static Event _event(int id, String title, int groupId, String lat,
-      String lng, DateTime base, int startHour, int endHour) {
-    return Event(
-      id: id,
-      title: title,
-      description: '',
-      categoryId: 1,
-      startdate: DateTime(base.year, base.month, base.day, startHour),
-      enddate: DateTime(base.year, base.month, base.day, endHour),
-      mediapath: '',
-      createdById: 1,
-      groupId: groupId,
-      lat: lat,
-      lng: lng,
-    );
-  }
-
-  static List<Event> _buildAdvancedEvents(DateTime base) {
-    return List.generate(20, (i) {
-      final startHour = (i * 1) % 20;
-      final endHour = (startHour + 1 + (i % 3)).clamp(0, 24);
-      return _event(
-        100 + i,
-        'Event ${i + 1}',
-        i.isEven ? 1 : 2,
-        '43.8',
-        '87.6',
-        base,
-        startHour,
-        endHour,
-      );
-    });
+    notifyListeners();
   }
 }

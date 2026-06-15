@@ -18,9 +18,21 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+        await _createTables(db);
+        await MockSeed.seed(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        await db.execute('PRAGMA foreign_keys = OFF');
+        for (final t in [
+          'comments', 'event_tags', 'events', 'tags',
+          'categories', 'user_groups', 'groups', 'users',
+        ]) {
+          await db.execute('DROP TABLE IF EXISTS $t');
+        }
         await db.execute('PRAGMA foreign_keys = ON');
         await _createTables(db);
         await MockSeed.seed(db);
