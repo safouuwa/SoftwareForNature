@@ -16,4 +16,10 @@ class Group {
         name:  map['name'] as String,
         color: Color(map['color'] as int),
       );
+
+  Group copyWith({String? name, Color? color}) => Group(
+        id: id,
+        name: name ?? this.name,
+        color: color ?? this.color,
+      );
 }

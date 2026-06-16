@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'controllers/controllers.dart';
+import 'data/repositories/group_repository_impl.dart';
+import 'data/repositories/user_repository_impl.dart';
 import 'views/views.dart';
 
 void main() {
@@ -13,8 +15,17 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<MapController>(
-      create: (_) => MapController(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<GroupController>(
+          create: (_) =>
+              GroupController(GroupRepositoryImpl(), UserRepositoryImpl()),
+        ),
+        ChangeNotifierProxyProvider<GroupController, MapController>(
+          create: (ctx) => MapController(ctx.read<GroupController>()),
+          update: (_, __, map) => map!,
+        ),
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: ThemeData(

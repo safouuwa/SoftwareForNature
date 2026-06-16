@@ -4,17 +4,20 @@ import 'package:latlong2/latlong.dart';
 
 import '../data/database_helper.dart';
 import '../models/models.dart';
+import 'group_controller.dart';
 
 class MapController extends ChangeNotifier {
-  MapController() {
+  MapController(this._groupController) {
+    _groupController.addListener(notifyListeners);
     _loadFromDatabase();
   }
 
   static const double maxZoom = 19.0;
 
   final fm.MapController flutterMapController = fm.MapController();
+  final GroupController _groupController;
 
-  List<Group> groups = [];
+  List<Group> get groups => _groupController.groups;
   List<Event> events = [];
 
   final Map<String, int> _currentEventIndex = {};
@@ -23,7 +26,12 @@ class MapController extends ChangeNotifier {
 
   double get zoom => _zoom;
 
-  // Unique lat/lng points derived from all events (no duplicate coordinates).
+  @override
+  void dispose() {
+    _groupController.removeListener(notifyListeners);
+    super.dispose();
+  }
+
   List<({String lat, String lng})> get locationPoints {
     final seen = <String>{};
     final result = <({String lat, String lng})>[];
@@ -94,13 +102,8 @@ class MapController extends ChangeNotifier {
 
   Future<void> _loadFromDatabase() async {
     final db = await DatabaseHelper.instance.database;
-
-    final groupRows = await db.query('groups');
-    groups = groupRows.map(Group.fromMap).toList();
-
     final eventRows = await db.query('events');
     events = eventRows.map(Event.fromMap).toList();
-
     notifyListeners();
   }
 }

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../controllers/map_controller.dart';
 import '../models/models.dart';
 import '../widgets/advanced_map_marker.dart';
+import '../widgets/group_side_sheet.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
@@ -87,6 +88,11 @@ class MapView extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: _ManageGroupsButton(),
                       ),
                       Positioned(
                         bottom: 16,
@@ -304,6 +310,45 @@ class _ZoomButton extends StatelessWidget {
           ],
         ),
         child: Icon(icon, color: const Color(0xFF475569), size: 18),
+      ),
+    );
+  }
+}
+
+class _ManageGroupsButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => showGroupSideSheet(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: const Color(0xFFCBD5E1)),
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 4,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.group_outlined, size: 15, color: Color(0xFF8B5CF6)),
+            SizedBox(width: 6),
+            Text(
+              'Groups',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF475569),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
