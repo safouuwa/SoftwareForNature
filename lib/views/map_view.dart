@@ -2,6 +2,7 @@ import 'dart:math' show log;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -52,7 +53,11 @@ class MapView extends StatelessWidget {
                         minZoom: minZoom,
                         maxZoom: MainController.maxZoom,
                         initialCenter: const LatLng(50.0, 65.0),
-                        initialZoom: 3.2,
+                        initialZoom: 2.3,
+                        initialCameraFit: CameraFit.insideBounds(bounds: fm.LatLngBounds(
+                            const LatLng(-45.06, -140),
+                            const LatLng(45.06, 140),
+                          )),
                         cameraConstraint: fm.CameraConstraint.contain(
                           bounds: fm.LatLngBounds(
                             const LatLng(-85.06, -180),
