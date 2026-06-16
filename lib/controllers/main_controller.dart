@@ -267,6 +267,16 @@ class MainController extends ChangeNotifier {
       'lng': '13.4',
     },
     {
+      'Name': '0 duration',
+      'StartDate': '2024-01-01 01:00:00',
+      'EndDate': '2024-01-01 01:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+      'Group': 'Group 1',
+      'lat': '59.5',
+      'lng': '13.4',
+    },
+    {
       'Name': 'Event 1',
       'StartDate': '2024-01-01 06:00:00',
       'EndDate': '2024-01-01 07:00:00',

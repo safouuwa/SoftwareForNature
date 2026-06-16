@@ -316,6 +316,9 @@ class _EventWidgetState extends State<EventWidget> {
                 style: const TextStyle(color: Colors.white, fontSize: 12),
                 overflow: TextOverflow.ellipsis,
               ),
+              Icon(Icons.comment),
+              Icon(Icons.video_camera_back),
+              Icon(Icons.attachment),
               Checkbox(
                 value: checkbox,
                 onChanged: (bool? value) {
