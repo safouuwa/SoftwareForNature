@@ -309,6 +309,23 @@ class MainController extends ChangeNotifier {
     return math.max(width, 12);
   }
 
+  List<Map<String, String>> currentEventsInView() {
+    return events.where((event) {
+      final startDate = event['StartDate'];
+      final endDate = event['EndDate'];
+
+      if (startDate == null || endDate == null) {
+        return false;
+      }
+
+      final start = DateTime.parse(startDate);
+      final end = DateTime.parse(endDate);
+
+      return start.isBefore(currentTimeView.end) &&
+          end.isAfter(currentTimeView.start);
+    }).toList();
+  }
+
 
   // map part
   static const double maxZoom = 19.0;
@@ -322,8 +339,9 @@ class MainController extends ChangeNotifier {
 
   double get zoom => _zoom;
 
+  //make sure it only takes events that are currently in display on the timeline
   List<Map<String, String>> eventsForLocation(LatLng point) =>
-      events.where((event) => event['lat'] == point.latitude.toString() && event['lng'] == point.longitude.toString()).toList();
+      currentEventsInView().where((event) => event['lat'] == point.latitude.toString() && event['lng'] == point.longitude.toString()).toList();
 
   int currentIndexForLocation(String id) => _currentEventIndex[id] ?? 0;
 

@@ -23,7 +23,7 @@ class TimelineView extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.5,
+        height: MediaQuery.sizeOf(context).height * 0.4,
         width: MediaQuery.sizeOf(context).width,
         child: Column(
           children: [

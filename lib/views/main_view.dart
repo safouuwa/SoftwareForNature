@@ -15,7 +15,7 @@ class MainView extends StatelessWidget {
         TopBarView(mainController: mainController),
         Expanded(child: MapView(mainController: mainController)),
         SizedBox(height: 8),
-        Expanded(child: TimelineView(mainController: mainController)),
+        TimelineView(mainController: mainController),
       ],
     );
   }

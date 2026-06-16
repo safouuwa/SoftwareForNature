@@ -118,7 +118,7 @@ class MapView extends StatelessWidget {
 
   List<fm.Marker> _buildMarkers(MainController controller) {
     final clusters = _computeClusters(
-        controller.events.where((e) => e['lat'] != null && e['lng'] != null).toList(), controller.flutterMapController);
+        controller.currentEventsInView().where((e) => e['lat'] != null && e['lng'] != null).toList(), controller.flutterMapController);
 
     return clusters.map((cluster) {
       return cluster.length == 1
@@ -179,11 +179,27 @@ class MapView extends StatelessWidget {
   fm.Marker _buildClusterMarker(
       List<Map<String, String>> cluster, MainController controller) {
     final key = _clusterKey(cluster);
-    final allEvents = cluster
+    var allRawEvents = cluster
         .expand((l) => controller.eventsForLocation(LatLng(double.parse(l['lat']!), double.parse(l['lng']!))))
         .toList()
       ..sort((a, b) => DateTime.parse(a['StartDate']!)
           .compareTo(DateTime.parse(b['StartDate']!)));
+    //make sure that when there are no events for the location, that there will be no visible markers created for the cluster
+    if (allRawEvents.isEmpty) {
+      return fm.Marker(
+        point: LatLng(0, 0),
+        width: 0,
+        height: 0,
+        child: const SizedBox.shrink(),
+      );
+    }
+    // Swap later to check ID instead of name, but for now, remove duplicates by name to avoid duplicate markers in the cluster.
+    List<Map<String, String>> allEvents = [];
+    for (final e in allRawEvents) {
+      if (allEvents.where((event) => event['Name'] == e['Name']).isEmpty) {
+        allEvents.add(e);
+      }
+    }
     final index = controller.clusterEventIndex(key);
     final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
     final group = controller.getGroupForEvent(event);
