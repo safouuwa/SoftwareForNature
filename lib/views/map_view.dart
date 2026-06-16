@@ -11,18 +11,43 @@ import '../widgets/advanced_map_marker.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
-class MapView extends StatelessWidget {
+class MapView extends StatefulWidget {
   const MapView({super.key, required this.mainController});
 
   final MainController mainController;
 
   @override
+  State<MapView> createState() => _MapViewState();
+}
+
+class _MapViewState extends State<MapView> {
+  double _minZoom = 2.0;
+  double _lastKnownWidth = 0;
+
+  // Defer minZoom updates to after the frame so flutter_map never receives
+  // new MapOptions while the camera violates the new constraints.
+  void _scheduleMinZoomUpdate(double width) {
+    if (width == _lastKnownWidth) return;
+    _lastKnownWidth = width;
+    final newMinZoom = (log(width / 256) / log(2)).clamp(2.0, 5.0);
+    if ((newMinZoom - _minZoom).abs() <= 0.01) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Clamp camera zoom to the new minimum before updating options so the
+      // constraint assertion in flutter_map is satisfied on the next rebuild.
+      try {
+        final controller = widget.mainController.flutterMapController;
+        if (controller.camera.zoom < newMinZoom) {
+          controller.move(controller.camera.center, newMinZoom);
+        }
+      } catch (_) {}
+      setState(() => _minZoom = newMinZoom);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // context.read: MapView itself must NOT rebuild on every zoom event.
-    // Clustering updates are handled by Consumer<MainController> inside
-    // FlutterMap.children so only the MarkerLayer rebuilds, not FlutterMap.
-    // This prevents new MapOptions objects from being created mid-gesture,
-    // which is what triggered the camera-constraint assertion.
     return Center(
         child: Container(
           decoration: BoxDecoration(
@@ -41,16 +66,14 @@ class MapView extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final minZoom =
-                    (log(constraints.maxWidth / 256) / log(2))
-                        .clamp(2.0, 5.0);
-        
+                _scheduleMinZoomUpdate(constraints.maxWidth);
+
                 return Stack(
                   children: [
                     fm.FlutterMap(
-                      mapController: mainController.flutterMapController,
+                      mapController: widget.mainController.flutterMapController,
                       options: fm.MapOptions(
-                        minZoom: minZoom,
+                        minZoom: _minZoom,
                         maxZoom: MainController.maxZoom,
                         initialCenter: const LatLng(50.0, 65.0),
                         initialZoom: 2.3,
@@ -65,7 +88,7 @@ class MapView extends StatelessWidget {
                           ),
                         ),
                         onMapEvent: (event) =>
-                            mainController.onZoomChanged(event.camera.zoom),
+                            widget.mainController.onZoomChanged(event.camera.zoom),
                       ),
                       children: [
                         fm.TileLayer(
@@ -75,9 +98,6 @@ class MapView extends StatelessWidget {
                           userAgentPackageName:
                               'com.example.softwarefornature',
                         ),
-                        // Consumer re-builds only the MarkerLayer on zoom
-                        // changes (for clustering), leaving FlutterMap and
-                        // its options untouched.
                         Consumer<MainController>(
                           builder: (context, ctrl, _) => fm.MarkerLayer(
                             markers: _buildMarkers(ctrl),
@@ -94,21 +114,21 @@ class MapView extends StatelessWidget {
                         children: [
                           _ZoomButton(
                             icon: Icons.add,
-                            onTap: () => mainController.flutterMapController.move(
-                              mainController.flutterMapController.camera.center,
-                              mainController.flutterMapController.camera.zoom + 1,
+                            onTap: () => widget.mainController.flutterMapController.move(
+                              widget.mainController.flutterMapController.camera.center,
+                              widget.mainController.flutterMapController.camera.zoom + 1,
                             ),
                           ),
                           const SizedBox(height: 4),
                           _ZoomButton(
                             icon: Icons.remove,
-                            onTap: () => mainController.flutterMapController.move(
-                              mainController.flutterMapController.camera.center,
-                              mainController.flutterMapController.camera.zoom - 1,
+                            onTap: () => widget.mainController.flutterMapController.move(
+                              widget.mainController.flutterMapController.camera.center,
+                              widget.mainController.flutterMapController.camera.zoom - 1,
                             ),
                           ),
                           const SizedBox(height: 12),
-                          MapGroupLegend(groups: mainController.groups),
+                          MapGroupLegend(groups: widget.mainController.groups),
                         ],
                       ),
                     ),
@@ -189,7 +209,6 @@ class MapView extends StatelessWidget {
         .toList()
       ..sort((a, b) => DateTime.parse(a['StartDate']!)
           .compareTo(DateTime.parse(b['StartDate']!)));
-    //make sure that when there are no events for the location, that there will be no visible markers created for the cluster
     if (allRawEvents.isEmpty) {
       return fm.Marker(
         point: LatLng(0, 0),
