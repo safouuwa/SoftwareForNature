@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
-import 'widgets/widgets.dart';
+import '../widgets/widgets.dart';
 import 'package:softwarefornature/utilities/utilities.dart';
 
 class TimelineView extends StatelessWidget {

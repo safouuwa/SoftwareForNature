@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
-import 'timeline/widgets/widgets.dart';
+import '../widgets/widgets.dart';
 
 class TopBarView extends StatelessWidget {
   const TopBarView({super.key, required this.mainController});
