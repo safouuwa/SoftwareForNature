@@ -4,11 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 class _EventTime {
-  _EventTime({
-    required this.event,
-    required this.start,
-    required this.end,
-  });
+  _EventTime({required this.event, required this.start, required this.end});
 
   final Map<String, String> event;
   final DateTime start;
@@ -16,15 +12,11 @@ class _EventTime {
 }
 
 class _EventLaneEntry {
-  _EventLaneEntry({
-    required this.event,
-    required this.laneIndex,
-  });
+  _EventLaneEntry({required this.event, required this.laneIndex});
 
   final Map<String, String> event;
   final int laneIndex;
 }
-
 
 class TimelineLane extends StatelessWidget {
   const TimelineLane({
@@ -94,10 +86,7 @@ class TimelineLane extends StatelessWidget {
       }
 
       placements.add(
-        _EventLaneEntry(
-          event: item.event,
-          laneIndex: assignedLane,
-        ),
+        _EventLaneEntry(event: item.event, laneIndex: assignedLane),
       );
     }
 
@@ -106,13 +95,15 @@ class TimelineLane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final timelineController = controller;
-    final collapsed = timelineController.isCollapsed(category);
+    final mainController = controller;
+    final collapsed = mainController.isCollapsed(category);
 
     return SingleChildScrollView(
       child: LayoutBuilder(
         builder: (context, rowConstraints) {
-          final placements = _buildLanes(timelineController.getEventsForRow(category));
+          final placements = _buildLanes(
+            mainController.getEventsForRow(category),
+          );
           final laneHeight = _laneHeight;
           final laneCount = placements.isEmpty
               ? 1
@@ -141,13 +132,11 @@ class TimelineLane extends StatelessWidget {
                           ),
                           iconSize: 20,
                           icon: Icon(
-                            collapsed
-                                ? Icons.chevron_right
-                                : Icons.expand_more,
+                            collapsed ? Icons.chevron_right : Icons.expand_more,
                           ),
                           tooltip: collapsed ? 'Expand' : 'Collapse',
                           onPressed: () {
-                            timelineController.toggleCollapsed(category);
+                            mainController.toggleCollapsed(category);
                           },
                         ),
                         const SizedBox(width: 4),
@@ -162,8 +151,10 @@ class TimelineLane extends StatelessWidget {
                         Align(
                           alignment: Alignment.bottomRight,
                           child: InkWell(
-                            onTap: () => timelineController.shiftToTop(category),
-                            child: Icon(Icons.arrow_upward)))
+                            onTap: () => mainController.shiftToTop(category),
+                            child: Icon(Icons.arrow_upward),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -192,7 +183,7 @@ class TimelineLane extends StatelessWidget {
                                   child: SizedBox.expand(
                                     child: CustomPaint(
                                       painter: _LanePreviewPainter(
-                                        controller: timelineController,
+                                        controller: mainController,
                                         placements: placements,
                                         timelineWidth: timelineWidth,
                                       ),
@@ -224,25 +215,21 @@ class TimelineLane extends StatelessWidget {
                                                   final end = DateTime.parse(
                                                     event['EndDate']!,
                                                   );
-                                                  final clamped =
-                                                      timelineController
-                                                          .clampToView(
-                                                    start,
-                                                    end,
-                                                  );
-                                                  final left =
-                                                      timelineController
-                                                          .positionFor(
-                                                    clamped.start,
-                                                    timelineWidth,
-                                                  );
-                                                  final width =
-                                                      timelineController.widthFor(
-                                                    clamped.start,
-                                                    clamped.end,
-                                                    timelineWidth,
-                                                  );
-                                                  final top = startTop +
+                                                  final clamped = mainController
+                                                      .clampToView(start, end);
+                                                  final left = mainController
+                                                      .positionFor(
+                                                        clamped.start,
+                                                        timelineWidth,
+                                                      );
+                                                  final width = mainController
+                                                      .widthFor(
+                                                        clamped.start,
+                                                        clamped.end,
+                                                        timelineWidth,
+                                                      );
+                                                  final top =
+                                                      startTop +
                                                       placement.laneIndex *
                                                           laneHeight;
 
@@ -254,9 +241,12 @@ class TimelineLane extends StatelessWidget {
                                                       height: eventHeight,
                                                       child: EventWidget(
                                                         event: event,
-                                                        group: timelineController
+                                                        group: mainController
                                                             .getGroupForEvent(
-                                                                event),
+                                                              event,
+                                                            ),
+                                                        controller:
+                                                            mainController,
                                                       ),
                                                     ),
                                                   );
@@ -282,28 +272,67 @@ class TimelineLane extends StatelessWidget {
   }
 }
 
-
-
-class EventWidget extends StatelessWidget {
-  const EventWidget({super.key, this.event, this.group});
+class EventWidget extends StatefulWidget {
+  const EventWidget({
+    super.key,
+    this.event,
+    this.group,
+    required this.controller,
+  });
 
   final Map<String, String>? event;
   final Map<String, String>? group;
+  final MainController controller;
+
+  @override
+  State<EventWidget> createState() => _EventWidgetState();
+}
+
+class _EventWidgetState extends State<EventWidget> {
+  var checkbox = false;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 50,
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: group != null ? Color(int.parse(group!['Color']!)) : Colors.grey,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        event?['Name'] ?? 'Unknown Event',
-        style: const TextStyle(color: Colors.white, fontSize: 12),
-        overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: () => widget.controller.markHighlightedEvent(widget.event!),
+      child: Container(
+        height: 50,
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: widget.event == widget.controller.highlightedEvent
+              ? Colors.black
+              : widget.group != null
+              ? Color(int.parse(widget.group!['Color']!))
+              : Colors.grey,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              Text(
+                widget.event?['Name'] ?? 'Unknown Event',
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+              Checkbox(
+                value: checkbox,
+                onChanged: (bool? value) {
+                  setState(() {
+                    checkbox = value!;
+                  });
+                  widget.controller.toggleSelectedEvents(widget.event!);
+                },
+                checkColor: Colors.black,
+                fillColor: WidgetStateProperty.resolveWith<Color>((
+                  Set<WidgetState> states,
+                ) => Colors.white
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -320,7 +349,7 @@ class _LanePreviewPainter extends CustomPainter {
   final List<_EventLaneEntry> placements;
   final double timelineWidth;
 
-  Color _colorFor(Map<String, String> event) { 
+  Color _colorFor(Map<String, String> event) {
     final color = controller.getGroupForEvent(event)?['Color'];
     return color != null ? Color(int.parse(color)) : Colors.grey;
   }
@@ -331,8 +360,7 @@ class _LanePreviewPainter extends CustomPainter {
       return;
     }
 
-    final laneCount =
-        placements.map((e) => e.laneIndex).reduce(math.max) + 1;
+    final laneCount = placements.map((e) => e.laneIndex).reduce(math.max) + 1;
     final laneSlot = size.height / laneCount;
     final barHeight = math.max(3.0, laneSlot * 0.55);
     final paint = Paint();
@@ -347,21 +375,18 @@ class _LanePreviewPainter extends CustomPainter {
       final end = DateTime.parse(event['EndDate']!);
       final clamped = controller.clampToView(start, end);
       final left = controller.positionFor(clamped.start, timelineWidth);
-      final width =
-          controller.widthFor(clamped.start, clamped.end, timelineWidth);
-      final top = placement.laneIndex * laneSlot + (laneSlot - barHeight) / 2;
-      final rect = Rect.fromLTWH(
-        left,
-        top,
-        math.max(2, width),
-        barHeight,
+      final width = controller.widthFor(
+        clamped.start,
+        clamped.end,
+        timelineWidth,
       );
+      final top = placement.laneIndex * laneSlot + (laneSlot - barHeight) / 2;
+      final rect = Rect.fromLTWH(left, top, math.max(2, width), barHeight);
       final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
 
       paint.color = _colorFor(event);
       canvas.drawRRect(rrect, paint);
       canvas.drawRRect(rrect, borderPaint);
-      
     }
   }
 
