@@ -1,3 +1,4 @@
+/// Join row linking a user to a group (the `user_groups` table).
 class UserGroup {
   const UserGroup({
     required this.id,
@@ -8,4 +9,10 @@ class UserGroup {
   final int id;
   final int userId;
   final int groupId;
+
+  factory UserGroup.fromMap(Map<String, Object?> map) => UserGroup(
+        id:      map['id'] as int,
+        userId:  map['user_id'] as int,
+        groupId: map['group_id'] as int,
+      );
 }

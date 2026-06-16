@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
 
-import '../data/database_helper.dart';
 import '../models/models.dart';
+import 'event_controller.dart';
 import 'group_controller.dart';
 
 class MapController extends ChangeNotifier {
-  MapController(this._groupController) {
+  MapController(this._groupController, this._eventController) {
     _groupController.addListener(notifyListeners);
-    _loadFromDatabase();
+    _eventController.addListener(notifyListeners);
   }
 
   static const double maxZoom = 19.0;
 
   final fm.MapController flutterMapController = fm.MapController();
   final GroupController _groupController;
+  final EventController _eventController;
 
   List<Group> get groups => _groupController.groups;
-  List<Event> events = [];
+  List<Event> get events => _eventController.events;
 
   final Map<String, int> _currentEventIndex = {};
   final Map<String, int> _clusterEventIndex = {};
@@ -29,6 +30,7 @@ class MapController extends ChangeNotifier {
   @override
   void dispose() {
     _groupController.removeListener(notifyListeners);
+    _eventController.removeListener(notifyListeners);
     super.dispose();
   }
 
@@ -97,13 +99,6 @@ class MapController extends ChangeNotifier {
     final key = '$lat,$lng';
     final current = _currentEventIndex[key] ?? 0;
     _currentEventIndex[key] = (current + direction + total) % total;
-    notifyListeners();
-  }
-
-  Future<void> _loadFromDatabase() async {
-    final db = await DatabaseHelper.instance.database;
-    final eventRows = await db.query('events');
-    events = eventRows.map(Event.fromMap).toList();
     notifyListeners();
   }
 }

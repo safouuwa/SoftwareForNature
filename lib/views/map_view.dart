@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 
 import '../controllers/map_controller.dart';
 import '../models/models.dart';
+import '../utilities/utilities.dart';
 import '../widgets/advanced_map_marker.dart';
+import '../widgets/event_side_sheet.dart';
 import '../widgets/group_side_sheet.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
@@ -73,11 +75,10 @@ class MapView extends StatelessWidget {
                         ),
                         children: [
                           fm.TileLayer(
-                            urlTemplate:
-                                'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                            subdomains: const ['a', 'b', 'c', 'd'],
+                            urlTemplate: MapConfig.tileUrl,
+                            subdomains: MapConfig.tileSubdomains,
                             userAgentPackageName:
-                                'com.example.softwarefornature',
+                                MapConfig.userAgentPackageName,
                           ),
                           // Consumer re-builds only the MarkerLayer on zoom
                           // changes (for clustering), leaving FlutterMap and
@@ -92,7 +93,14 @@ class MapView extends StatelessWidget {
                       Positioned(
                         top: 12,
                         right: 12,
-                        child: _ManageGroupsButton(),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            _ManageEventsButton(),
+                            SizedBox(width: 8),
+                            _ManageGroupsButton(),
+                          ],
+                        ),
                       ),
                       Positioned(
                         bottom: 16,
@@ -316,10 +324,46 @@ class _ZoomButton extends StatelessWidget {
 }
 
 class _ManageGroupsButton extends StatelessWidget {
+  const _ManageGroupsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return _ToolbarButton(
+      icon: Icons.group_outlined,
+      label: 'Groups',
+      onTap: () => showGroupSideSheet(context),
+    );
+  }
+}
+
+class _ManageEventsButton extends StatelessWidget {
+  const _ManageEventsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return _ToolbarButton(
+      icon: Icons.add_location_alt_outlined,
+      label: 'Create Event',
+      onTap: () => showEventSideSheet(context),
+    );
+  }
+}
+
+class _ToolbarButton extends StatelessWidget {
+  const _ToolbarButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => showGroupSideSheet(context),
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
@@ -336,12 +380,12 @@ class _ManageGroupsButton extends StatelessWidget {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.group_outlined, size: 15, color: Color(0xFF8B5CF6)),
-            SizedBox(width: 6),
+          children: [
+            Icon(icon, size: 15, color: const Color(0xFF8B5CF6)),
+            const SizedBox(width: 6),
             Text(
-              'Groups',
-              style: TextStyle(
+              label,
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: Color(0xFF475569),

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'controllers/controllers.dart';
+import 'data/repositories/category_repository_impl.dart';
+import 'data/repositories/event_repository_impl.dart';
 import 'data/repositories/group_repository_impl.dart';
+import 'data/repositories/tag_repository_impl.dart';
 import 'data/repositories/user_repository_impl.dart';
 import 'views/views.dart';
 
@@ -21,9 +24,20 @@ class MainApp extends StatelessWidget {
           create: (_) =>
               GroupController(GroupRepositoryImpl(), UserRepositoryImpl()),
         ),
-        ChangeNotifierProxyProvider<GroupController, MapController>(
-          create: (ctx) => MapController(ctx.read<GroupController>()),
-          update: (_, __, map) => map!,
+        ChangeNotifierProvider<EventController>(
+          create: (_) => EventController(
+            EventRepositoryImpl(),
+            CategoryRepositoryImpl(),
+            TagRepositoryImpl(),
+          ),
+        ),
+        ChangeNotifierProxyProvider2<GroupController, EventController,
+            MapController>(
+          create: (ctx) => MapController(
+            ctx.read<GroupController>(),
+            ctx.read<EventController>(),
+          ),
+          update: (_, __, ___, map) => map!,
         ),
       ],
       child: MaterialApp(
