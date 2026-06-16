@@ -75,7 +75,7 @@ class _MapViewState extends State<MapView> {
                       options: fm.MapOptions(
                         minZoom: _minZoom,
                         maxZoom: MainController.maxZoom,
-                        initialCenter: const LatLng(50.0, 65.0),
+                        initialCenter: const LatLng(60.0, 65.0),
                         initialZoom: 2.3,
                         initialCameraFit: CameraFit.insideBounds(bounds: fm.LatLngBounds(
                             const LatLng(-45.06, -140),

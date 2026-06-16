@@ -63,19 +63,22 @@ class _TimelineMinimapState extends State<TimelineMinimap> {
           width,
         );
 
-
         var verticalTopFraction = 0.0;
         var verticalHeightFraction = 1.0;
         final scroll = widget.verticalController;
-        if (scroll != null && scroll.hasClients && scroll.position.hasContentDimensions) {
+        if (scroll != null &&
+            scroll.hasClients &&
+            scroll.position.hasContentDimensions) {
           final position = scroll.position;
           final totalContent =
               position.maxScrollExtent + position.viewportDimension;
           if (totalContent > 0) {
-            verticalHeightFraction =
-                (position.viewportDimension / totalContent).clamp(0.0, 1.0);
-            verticalTopFraction =
-                (position.pixels / totalContent).clamp(0.0, 1.0);
+            verticalHeightFraction = (position.viewportDimension / totalContent)
+                .clamp(0.0, 1.0);
+            verticalTopFraction = (position.pixels / totalContent).clamp(
+              0.0,
+              1.0,
+            );
           }
         }
 
@@ -144,9 +147,14 @@ class _MinimapEventsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = Colors.blueAccent.withValues(alpha: 0.35); //color will be changed when the events have dynamic colors
-    final totalMs =
-      viewRange.duration.inMilliseconds.toDouble().clamp(1, double.infinity);
+    final paint = Paint()
+      ..color = Colors.blueAccent.withValues(
+        alpha: 0.35,
+      ); //color will be changed when the events have dynamic colors
+    final totalMs = viewRange.duration.inMilliseconds.toDouble().clamp(
+      1,
+      double.infinity,
+    );
     final rowCount = math.max(1, categories.length);
     final rowHeight = size.height / rowCount;
 
@@ -166,19 +174,24 @@ class _MinimapEventsPainter extends CustomPainter {
 
       final start = DateTime.parse(startRaw);
       final end = DateTime.parse(endRaw);
-        final clampedStart =
-          start.isBefore(viewRange.start) ? viewRange.start : start;
-        final clampedEnd = end.isAfter(viewRange.end) ? viewRange.end : end;
+      final clampedStart = start.isBefore(viewRange.start)
+          ? viewRange.start
+          : start;
+      final clampedEnd = end.isAfter(viewRange.end) ? viewRange.end : end;
 
-        if (!clampedEnd.isAfter(viewRange.start) ||
+      if (!clampedEnd.isAfter(viewRange.start) ||
           !clampedStart.isBefore(viewRange.end)) {
         continue;
       }
 
-      final startMs =
-          clampedStart.difference(viewRange.start).inMilliseconds.toDouble();
-      final endMs =
-          clampedEnd.difference(viewRange.start).inMilliseconds.toDouble();
+      final startMs = clampedStart
+          .difference(viewRange.start)
+          .inMilliseconds
+          .toDouble();
+      final endMs = clampedEnd
+          .difference(viewRange.start)
+          .inMilliseconds
+          .toDouble();
       final left = (startMs / totalMs) * size.width;
       final right = (endMs / totalMs) * size.width;
       final top = rowIndex * rowHeight + rowHeight * 0.2;
@@ -190,8 +203,9 @@ class _MinimapEventsPainter extends CustomPainter {
       );
 
       paint.color = controller.getGroupForEvent(event)?['Color'] != null
-          ? Color(int.parse(controller.getGroupForEvent(event)!['Color']!))
-              .withValues(alpha: 0.35)
+          ? Color(
+              int.parse(controller.getGroupForEvent(event)!['Color']!),
+            ).withValues(alpha: 0.35)
           : Colors.blueAccent.withValues(alpha: 0.35);
 
       canvas.drawRRect(
@@ -233,9 +247,21 @@ class _MinimapViewport extends StatelessWidget {
   static const double _handleWidth = 16;
   static const double _minWidth = 24;
 
+  double get liveLeft => controller.positionForRangeIn(
+    controller.currentTimeView.start,
+    controller.baseTimeView,
+    totalWidth,
+  );
+
+  double get liveWidth => controller.widthForRangeIn(
+    controller.currentTimeView.start,
+    controller.currentTimeView.end,
+    controller.baseTimeView,
+    totalWidth,
+  );
+
   void _updateRange(double nextLeft, double nextWidth) {
-    final clampedLeft =
-      nextLeft.clamp(0, totalWidth - _minWidth).toDouble();
+    final clampedLeft = nextLeft.clamp(0, totalWidth - _minWidth).toDouble();
     final clampedWidth = nextWidth
         .clamp(_minWidth, totalWidth - clampedLeft)
         .toDouble();
@@ -246,7 +272,7 @@ class _MinimapViewport extends StatelessWidget {
       range: controller.baseTimeView,
     );
 
-    controller.updateCurrentTimeView(range);
+    controller.updateCurrentTimeView(range, throttle: true);
   }
 
   void _updateVertical(double deltaY) {
@@ -264,8 +290,10 @@ class _MinimapViewport extends StatelessWidget {
     }
 
     final scrollDelta = (deltaY / totalHeight) * totalContent;
-    final nextOffset = (scroll.position.pixels + scrollDelta)
-        .clamp(scroll.position.minScrollExtent, scroll.position.maxScrollExtent);
+    final nextOffset = (scroll.position.pixels + scrollDelta).clamp(
+      scroll.position.minScrollExtent,
+      scroll.position.maxScrollExtent,
+    );
     scroll.jumpTo(nextOffset);
   }
 
@@ -273,8 +301,10 @@ class _MinimapViewport extends StatelessWidget {
   Widget build(BuildContext context) {
     final zoneTop = (verticalTopFraction * totalHeight).clamp(0.0, totalHeight);
     final rawHeight = verticalHeightFraction * totalHeight;
-    double zoneHeight =
-        rawHeight.clamp(0.0, math.max(0.0, totalHeight - zoneTop));
+    double zoneHeight = rawHeight.clamp(
+      0.0,
+      math.max(0.0, totalHeight - zoneTop),
+    );
 
     return Positioned(
       left: left,
@@ -286,8 +316,9 @@ class _MinimapViewport extends StatelessWidget {
           Positioned.fill(
             child: GestureDetector(
               onHorizontalDragUpdate: (details) {
-                _updateRange(left + details.delta.dx, width);
+                _updateRange(liveLeft + details.delta.dx, liveWidth);
               },
+              onHorizontalDragEnd: (_) => controller.flushCurrentTimeView(),
               onVerticalDragUpdate: (details) {
                 _updateVertical(details.delta.dy);
               },
@@ -307,10 +338,12 @@ class _MinimapViewport extends StatelessWidget {
             width: _handleWidth,
             child: GestureDetector(
               onHorizontalDragUpdate: (details) {
-                final nextLeft = left + details.delta.dx;
-                final nextWidth = width - details.delta.dx;
-                _updateRange(nextLeft, nextWidth);
+                _updateRange(
+                  liveLeft + details.delta.dx,
+                  liveWidth - details.delta.dx,
+                );
               },
+              onHorizontalDragEnd: (_) => controller.flushCurrentTimeView(),
               child: const _HandleGrip(),
             ),
           ),
@@ -321,9 +354,9 @@ class _MinimapViewport extends StatelessWidget {
             width: _handleWidth,
             child: GestureDetector(
               onHorizontalDragUpdate: (details) {
-                final nextWidth = width + details.delta.dx;
-                _updateRange(left, nextWidth);
+                _updateRange(liveLeft, liveWidth + details.delta.dx);
               },
+              onHorizontalDragEnd: (_) => controller.flushCurrentTimeView(),
               child: const _HandleGrip(),
             ),
           ),

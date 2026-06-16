@@ -43,6 +43,7 @@ class MainController extends ChangeNotifier {
       'Seismological',
     ];
     collapsedCategories = {};
+    zoomToLocation(LatLng(60.0, 65.0), zoom: 0);
     notifyListeners();
   }
 
@@ -129,8 +130,26 @@ class MainController extends ChangeNotifier {
     end: DateTime(2024, 1, 2, 0, 0, 0),
   );
 
-  void updateCurrentTimeView(DateTimeRange newTimeView) {
+  static const Duration _viewUpdateInterval = Duration(milliseconds: 32);
+  DateTime _lastViewNotify = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void updateCurrentTimeView(
+    DateTimeRange newTimeView, {
+    bool throttle = false,
+  }) {
     currentTimeView = _clampRangeTo(newTimeView, baseTimeView);
+
+    if (throttle &&
+        DateTime.now().difference(_lastViewNotify) < _viewUpdateInterval) {
+      return;
+    }
+
+    _lastViewNotify = DateTime.now();
+    notifyListeners();
+  }
+
+  void flushCurrentTimeView() {
+    _lastViewNotify = DateTime.now();
     notifyListeners();
   }
 
@@ -393,8 +412,8 @@ class MainController extends ChangeNotifier {
       final start = DateTime.parse(startDate);
       final end = DateTime.parse(endDate);
 
-      return start.isBefore(currentTimeView.end) &&
-          end.isAfter(currentTimeView.start);
+      return start.isBefore(baseTimeView.end) &&
+          end.isAfter(baseTimeView.start);
     }).toList();
   }
 
