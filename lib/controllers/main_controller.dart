@@ -13,8 +13,9 @@ class MainController extends ChangeNotifier {
 
   void markHighlightedEvent(Map<String, String> event) {
     highlightedEvent = event;
-    zoomToLocation(LatLng(
-        double.parse(event['lat']!), double.parse(event['lng']!)));
+    zoomToLocation(
+      LatLng(double.parse(event['lat']!), double.parse(event['lng']!)),
+    );
     notifyListeners();
   }
 
@@ -26,6 +27,22 @@ class MainController extends ChangeNotifier {
     } else {
       selectedEvents.add(event);
     }
+    notifyListeners();
+  }
+
+  void resetTimelineSettings() {
+    highlightedEvent = {};
+    selectedEvents = [];
+    currentTimeView = baseTimeView;
+    categories = [
+      //temporary
+      'Vulcanic',
+      'Glacial',
+      'Tropical',
+      'Temperate',
+      'Seismological',
+    ];
+    collapsedCategories = {};
     notifyListeners();
   }
 
@@ -56,13 +73,13 @@ class MainController extends ChangeNotifier {
   ];
 
   // Managing timelinelane collapse from here, since ListView disposes their own states when lane is out of view
-  final Set<String> _collapsedCategories = <String>{};
+  Set<String> collapsedCategories = <String>{};
 
-  bool isCollapsed(String category) => _collapsedCategories.contains(category);
+  bool isCollapsed(String category) => collapsedCategories.contains(category);
 
   void toggleCollapsed(String category) {
-    if (!_collapsedCategories.remove(category)) {
-      _collapsedCategories.add(category);
+    if (!collapsedCategories.remove(category)) {
+      collapsedCategories.add(category);
     }
     notifyListeners();
   }

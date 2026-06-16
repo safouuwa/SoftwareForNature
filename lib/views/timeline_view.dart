@@ -97,8 +97,8 @@ class TimelineView extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 160),
-                  const VerticalDivider(width: 1),
+                  ElevatedButton(onPressed: mainController.resetTimelineSettings, child: Text("Reset timeline")),
+                  const VerticalDivider(width: 15),
                   Expanded(
                     child: TimelineMinimap(
                       controller: mainController,
