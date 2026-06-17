@@ -257,6 +257,36 @@ class MainController extends ChangeNotifier {
 
   List<Map<String, String>> events = [
     {
+      'Name': 'Late',
+      'StartDate': '2023-12-31 23:00:00',
+      'EndDate': '2024-01-01 05:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+      'Group': 'Group 1',
+      'lat': '52.5',
+      'lng': '13.4',
+    },
+    {
+      'Name': 'End',
+      'StartDate': '2024-01-01 23:00:00',
+      'EndDate': '2024-01-02 05:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+      'Group': 'Group 1',
+      'lat': '52.5',
+      'lng': '13.4',
+    },
+    {
+      'Name': 'Complete',
+      'StartDate': '2023-12-31 23:00:00',
+      'EndDate': '2024-01-02 05:00:00',
+      'Description': 'Description of Event 1',
+      'Category': 'Vulcanic',
+      'Group': 'Group 1',
+      'lat': '52.5',
+      'lng': '13.4',
+    },
+    {
       'Name': 'Event 0',
       'StartDate': '2024-01-01 00:00:00',
       'EndDate': '2024-01-01 05:00:00',

@@ -149,13 +149,14 @@ class TimelineLane extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 24),
-                        if (controller.categories.first != category) Align(
-                          alignment: Alignment.bottomRight,
-                          child: InkWell(
-                            onTap: () => mainController.shiftToTop(category),
-                            child: Icon(Icons.arrow_upward),
+                        if (controller.categories.first != category)
+                          Align(
+                            alignment: Alignment.bottomRight,
+                            child: InkWell(
+                              onTap: () => mainController.shiftToTop(category),
+                              child: Icon(Icons.arrow_upward),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -230,8 +231,8 @@ class TimelineLane extends StatelessWidget {
                                                         timelineWidth,
                                                       );
 
-                                                  final isInstant =
-                                                      !end.isAfter(start);
+                                                  final isInstant = !end
+                                                      .isAfter(start);
                                                   final renderWidth = isInstant
                                                       ? _instantWidth
                                                       : width;
@@ -341,7 +342,7 @@ class EventWidget extends StatelessWidget {
       );
     }
 
-        return InkWell(
+    return InkWell(
       onTap: () => controller.markHighlightedEvent(event!),
       child: Container(
         height: 50,
@@ -362,7 +363,6 @@ class EventWidget extends StatelessWidget {
               clipBehavior: Clip.hardEdge,
               alignment: Alignment.centerLeft,
               children: [
-                // Name + icons flow in the space left of the checkbox.
                 Padding(
                   padding: const EdgeInsets.only(right: _checkboxSlot),
                   child: Row(
@@ -370,13 +370,26 @@ class EventWidget extends StatelessWidget {
                       Expanded(
                         child: Text(
                           event?['Name'] ?? 'Unknown Event',
-                          style:
-                              const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (showIcons) ...const [ //later on, add the check for if it actually contains these items
+                      if (showIcons) ... [
+                      //check if event starts before timeframe selected
+                        if (DateTime.parse(
+                            event!["StartDate"]!,
+                          ).isBefore(controller.baseTimeView.start))
+                        Icon(Icons.arrow_back, color: Colors.red,),
+                      //check if event ends beyond timeframe selected
+                      if (DateTime.parse(
+                            event!["EndDate"]!,
+                          ).isAfter(controller.baseTimeView.end))
+                        Icon(Icons.arrow_forward, color: Colors.red,),
+                        //later on, add the check for if it actually contains these items
                         Icon(Icons.comment),
                         Icon(Icons.video_camera_back),
                         Icon(Icons.attachment),
@@ -384,8 +397,6 @@ class EventWidget extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Checkbox has absolute priority: always pinned right, on top,
-                // and clipped (never overflows) when the bar is too narrow.
                 Align(
                   alignment: Alignment.centerRight,
                   child: _buildCheckbox(),
@@ -397,11 +408,7 @@ class EventWidget extends StatelessWidget {
       ),
     );
   }
-
-  
 }
-
-
 
 class _LanePreviewPainter extends CustomPainter {
   _LanePreviewPainter({
