@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 class _EventTime {
@@ -327,7 +328,12 @@ class EventWidget extends StatelessWidget {
 
     if (isInstant) {
       return InkWell(
-        onTap: () => controller.markHighlightedEvent(event!),
+        onTap: () => {
+          controller.markHighlightedEvent(event!),
+          controller.zoomToLocation(
+            LatLng(double.parse(event!['lat']!), double.parse(event!['lng']!)),
+          ),
+        },
         customBorder: const CircleBorder(),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
@@ -343,7 +349,12 @@ class EventWidget extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: () => controller.markHighlightedEvent(event!),
+      onTap: () => {
+        controller.markHighlightedEvent(event!),
+        controller.zoomToLocation(
+          LatLng(double.parse(event!['lat']!), double.parse(event!['lng']!)),
+        ),
+      },
       child: Container(
         height: 50,
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -378,17 +389,17 @@ class EventWidget extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (showIcons) ... [
-                      //check if event starts before timeframe selected
+                      if (showIcons) ...[
+                        //check if event starts before timeframe selected
                         if (DateTime.parse(
-                            event!["StartDate"]!,
-                          ).isBefore(controller.baseTimeView.start))
-                        Icon(Icons.arrow_back, color: Colors.red,),
-                      //check if event ends beyond timeframe selected
-                      if (DateTime.parse(
-                            event!["EndDate"]!,
-                          ).isAfter(controller.baseTimeView.end))
-                        Icon(Icons.arrow_forward, color: Colors.red,),
+                          event!["StartDate"]!,
+                        ).isBefore(controller.baseTimeView.start))
+                          Icon(Icons.arrow_back, color: Colors.red),
+                        //check if event ends beyond timeframe selected
+                        if (DateTime.parse(
+                          event!["EndDate"]!,
+                        ).isAfter(controller.baseTimeView.end))
+                          Icon(Icons.arrow_forward, color: Colors.red),
                         //later on, add the check for if it actually contains these items
                         Icon(Icons.comment),
                         Icon(Icons.video_camera_back),

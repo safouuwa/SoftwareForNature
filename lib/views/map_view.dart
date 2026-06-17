@@ -49,101 +49,126 @@ class _MapViewState extends State<MapView> {
   @override
   Widget build(BuildContext context) {
     return Center(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _scheduleMinZoomUpdate(constraints.maxWidth);
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              _scheduleMinZoomUpdate(constraints.maxWidth);
 
-                return Stack(
-                  children: [
-                    fm.FlutterMap(
-                      mapController: widget.mainController.flutterMapController,
-                      options: fm.MapOptions(
-                        minZoom: _minZoom,
-                        maxZoom: MainController.maxZoom,
-                        initialCenter: const LatLng(60.0, 65.0),
-                        initialZoom: 2.3,
-                        initialCameraFit: CameraFit.insideBounds(bounds: fm.LatLngBounds(
-                            const LatLng(-45.06, -140),
-                            const LatLng(45.06, 140),
-                          )),
-                        cameraConstraint: fm.CameraConstraint.contain(
-                          bounds: fm.LatLngBounds(
-                            const LatLng(-85.06, -180),
-                            const LatLng(85.06, 180),
-                          ),
+              return Stack(
+                children: [
+                  fm.FlutterMap(
+                    mapController: widget.mainController.flutterMapController,
+                    options: fm.MapOptions(
+                      minZoom: _minZoom,
+                      maxZoom: MainController.maxZoom,
+                      initialCenter: const LatLng(60.0, 65.0),
+                      initialZoom: 2.3,
+                      initialCameraFit: CameraFit.insideBounds(
+                        bounds: fm.LatLngBounds(
+                          const LatLng(-45.06, -140),
+                          const LatLng(45.06, 140),
                         ),
-                        onMapEvent: (event) =>
-                            widget.mainController.onZoomChanged(event.camera.zoom),
                       ),
+                      cameraConstraint: fm.CameraConstraint.contain(
+                        bounds: fm.LatLngBounds(
+                          const LatLng(-85.06, -180),
+                          const LatLng(85.06, 180),
+                        ),
+                      ),
+                      onMapEvent: (event) => widget.mainController
+                          .onZoomChanged(event.camera.zoom),
+                    ),
+                    children: [
+                      fm.TileLayer(
+                        urlTemplate:
+                            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+                        subdomains: const ['a', 'b', 'c', 'd'],
+                        userAgentPackageName: 'com.example.softwarefornature',
+                      ),
+                      Consumer<MainController>(
+                        builder: (context, ctrl, _) =>
+                            fm.MarkerLayer(markers: _buildMarkers(ctrl)),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    bottom: 16,
+                    right: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        fm.TileLayer(
-                          urlTemplate:
-                              'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                          subdomains: const ['a', 'b', 'c', 'd'],
-                          userAgentPackageName:
-                              'com.example.softwarefornature',
+                        _ZoomButton(
+                          icon: Icons.add,
+                          onTap: () =>
+                              widget.mainController.flutterMapController.move(
+                                widget
+                                    .mainController
+                                    .flutterMapController
+                                    .camera
+                                    .center,
+                                widget
+                                        .mainController
+                                        .flutterMapController
+                                        .camera
+                                        .zoom +
+                                    1,
+                              ),
                         ),
-                        Consumer<MainController>(
-                          builder: (context, ctrl, _) => fm.MarkerLayer(
-                            markers: _buildMarkers(ctrl),
-                          ),
+                        const SizedBox(height: 4),
+                        _ZoomButton(
+                          icon: Icons.remove,
+                          onTap: () =>
+                              widget.mainController.flutterMapController.move(
+                                widget
+                                    .mainController
+                                    .flutterMapController
+                                    .camera
+                                    .center,
+                                widget
+                                        .mainController
+                                        .flutterMapController
+                                        .camera
+                                        .zoom -
+                                    1,
+                              ),
                         ),
+                        const SizedBox(height: 12),
+                        MapGroupLegend(groups: widget.mainController.groups),
                       ],
                     ),
-                    Positioned(
-                      bottom: 16,
-                      right: 16,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ZoomButton(
-                            icon: Icons.add,
-                            onTap: () => widget.mainController.flutterMapController.move(
-                              widget.mainController.flutterMapController.camera.center,
-                              widget.mainController.flutterMapController.camera.zoom + 1,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _ZoomButton(
-                            icon: Icons.remove,
-                            onTap: () => widget.mainController.flutterMapController.move(
-                              widget.mainController.flutterMapController.camera.center,
-                              widget.mainController.flutterMapController.camera.zoom - 1,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          MapGroupLegend(groups: widget.mainController.groups),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
-      );
+      ),
+    );
   }
 
   List<fm.Marker> _buildMarkers(MainController controller) {
     final clusters = _computeClusters(
-        controller.currentEventsInView().where((e) => e['lat'] != null && e['lng'] != null).toList(), controller.flutterMapController);
+      controller
+          .currentEventsInView()
+          .where((e) => e['lat'] != null && e['lng'] != null)
+          .toList(),
+      controller.flutterMapController,
+    );
 
     return clusters.map((cluster) {
       return cluster.length == 1
@@ -152,20 +177,19 @@ class _MapViewState extends State<MapView> {
     }).toList();
   }
 
-  int _minutesSinceMidnight(String? dateStr) {
-    if (dateStr == null) return 0;
-    final dt = DateTime.parse(dateStr);
-    return dt.hour * 60 + dt.minute;
-  }
-
   fm.Marker _buildSingleMarker(
-      Map<String, String> location, MainController controller) {
+    Map<String, String> location,
+    MainController controller,
+  ) {
     final point = LatLng(
-        double.parse(location['lat']!), double.parse(location['lng']!));
+      double.parse(location['lat']!),
+      double.parse(location['lng']!),
+    );
     final event = controller.currentEventForLocation(point);
     final group = controller.getGroupForEvent(event);
-    final groupColor =
-        group != null ? Color(int.parse(group['Color']!)) : Colors.grey;
+    final groupColor = group != null
+        ? Color(int.parse(group['Color']!))
+        : Colors.grey;
 
     if (controller.isAdvanced(point)) {
       return fm.Marker(
@@ -175,13 +199,18 @@ class _MapViewState extends State<MapView> {
         alignment: const Alignment(0, 0.58),
         child: AdvancedMapMarker(
           eventName: event['Name'] ?? '',
-          startMinutes: _minutesSinceMidnight(event['StartDate']),
-          endMinutes: _minutesSinceMidnight(event['EndDate']),
+          eventStart: DateTime.parse(event["StartDate"]!),
+          eventEnd: DateTime.parse(event["EndDate"]!),
+          rangeStart: controller.baseTimeView.start,
+          rangeEnd: controller.baseTimeView.end,
           groupColor: groupColor,
           currentIndex: controller.currentIndexForLocation(point.toString()),
           totalEvents: controller.eventsForLocation(point).length,
           onNavigate: (dir) => controller.navigateMarker(point, dir),
-          onTap: () => controller.zoomToLocation(point),
+          onTap: () => {
+            controller.zoomToLocation(point),
+            controller.markHighlightedEvent(event),
+          },
         ),
       );
     }
@@ -193,22 +222,37 @@ class _MapViewState extends State<MapView> {
       alignment: const Alignment(0, 0.45),
       child: StandardMapMarker(
         eventName: event['Name'] ?? '',
-        startMinutes: _minutesSinceMidnight(event['StartDate']),
-        endMinutes: _minutesSinceMidnight(event['EndDate']),
+        eventStart: DateTime.parse(event["StartDate"]!),
+        eventEnd: DateTime.parse(event["EndDate"]!),
+        rangeStart: controller.baseTimeView.start,
+        rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
-        onTap: () => controller.zoomToLocation(point),
+        onTap: () => {
+          controller.zoomToLocation(point),
+          controller.markHighlightedEvent(event),
+        },
       ),
     );
   }
 
   fm.Marker _buildClusterMarker(
-      List<Map<String, String>> cluster, MainController controller) {
+    List<Map<String, String>> cluster,
+    MainController controller,
+  ) {
     final key = _clusterKey(cluster);
-    var allRawEvents = cluster
-        .expand((l) => controller.eventsForLocation(LatLng(double.parse(l['lat']!), double.parse(l['lng']!))))
-        .toList()
-      ..sort((a, b) => DateTime.parse(a['StartDate']!)
-          .compareTo(DateTime.parse(b['StartDate']!)));
+    var allRawEvents =
+        cluster
+            .expand(
+              (l) => controller.eventsForLocation(
+                LatLng(double.parse(l['lat']!), double.parse(l['lng']!)),
+              ),
+            )
+            .toList()
+          ..sort(
+            (a, b) => DateTime.parse(
+              a['StartDate']!,
+            ).compareTo(DateTime.parse(b['StartDate']!)),
+          );
     if (allRawEvents.isEmpty) {
       return fm.Marker(
         point: LatLng(0, 0),
@@ -225,18 +269,19 @@ class _MapViewState extends State<MapView> {
       }
     }
     final index = controller.clusterEventIndex(key);
-    final event = allEvents.isEmpty ? const <String, String>{} : allEvents[index];
+    final event = allEvents.isEmpty
+        ? const <String, String>{}
+        : allEvents[index];
     final group = controller.getGroupForEvent(event);
-    final groupColor =
-        group != null ? Color(int.parse(group['Color']!)) : Colors.grey;
+    final groupColor = group != null
+        ? Color(int.parse(group['Color']!))
+        : Colors.grey;
 
-    final centerLat = cluster
-            .map((l) => double.parse(l['lat']!))
-            .reduce((a, b) => a + b) /
+    final centerLat =
+        cluster.map((l) => double.parse(l['lat']!)).reduce((a, b) => a + b) /
         cluster.length;
-    final centerLng = cluster
-            .map((l) => double.parse(l['lng']!))
-            .reduce((a, b) => a + b) /
+    final centerLng =
+        cluster.map((l) => double.parse(l['lng']!)).reduce((a, b) => a + b) /
         cluster.length;
     final centerPoint = LatLng(centerLat, centerLng);
 
@@ -247,8 +292,10 @@ class _MapViewState extends State<MapView> {
       alignment: const Alignment(0, 0.58),
       child: AdvancedMapMarker(
         eventName: event['Name'] ?? '',
-        startMinutes: _minutesSinceMidnight(event['StartDate']),
-        endMinutes: _minutesSinceMidnight(event['EndDate']),
+        eventStart: DateTime.parse(event["StartDate"]!),
+        eventEnd: DateTime.parse(event["EndDate"]!),
+        rangeStart: controller.baseTimeView.start,
+        rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
         currentIndex: index,
         totalEvents: allEvents.length,
@@ -261,7 +308,9 @@ class _MapViewState extends State<MapView> {
 }
 
 List<List<Map<String, String>>> _computeClusters(
-    List<Map<String, String>> locations, fm.MapController mapController) {
+  List<Map<String, String>> locations,
+  fm.MapController mapController,
+) {
   final n = locations.length;
   if (n == 0) return [];
 
@@ -269,8 +318,10 @@ List<List<Map<String, String>>> _computeClusters(
   try {
     points = List.generate(n, (i) {
       final p = mapController.camera.latLngToScreenPoint(
-        LatLng(double.parse(locations[i]['lat']!),
-            double.parse(locations[i]['lng']!)),
+        LatLng(
+          double.parse(locations[i]['lat']!),
+          double.parse(locations[i]['lng']!),
+        ),
       );
       return (x: p.x, y: p.y);
     });
@@ -307,7 +358,9 @@ List<List<Map<String, String>>> _computeClusters(
 }
 
 String _clusterKey(List<Map<String, String>> cluster) {
-  return (cluster.map((l) => '${l['lat']},${l['lng']}').toList()..sort()).join('|');
+  return (cluster.map((l) => '${l['lat']},${l['lng']}').toList()..sort()).join(
+    '|',
+  );
 }
 
 class _ZoomButton extends StatelessWidget {

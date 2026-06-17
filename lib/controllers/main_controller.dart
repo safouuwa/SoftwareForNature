@@ -13,9 +13,6 @@ class MainController extends ChangeNotifier {
 
   void markHighlightedEvent(Map<String, String> event) {
     highlightedEvent = event;
-    zoomToLocation(
-      LatLng(double.parse(event['lat']!), double.parse(event['lng']!)),
-    );
     notifyListeners();
   }
 
