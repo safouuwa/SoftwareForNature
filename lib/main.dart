@@ -16,25 +16,8 @@ class MainApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: ChangeNotifierProvider(
-        create: (_) => TimelineController(),
+        create: (_) => MainController(),
         child: const Scaffold(
-          body: TimelineView(),)));
-
-    // code below for the map view, code above for the timeline view
-    return ChangeNotifierProvider<MapController>(
-      create: (_) => MapController(),
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF8B5CF6),
-            brightness: Brightness.light,
-          ),
-        ),
-        home: const MapView(),
-      ),
-    );
+          body: MainView(),)));
   }
 }
