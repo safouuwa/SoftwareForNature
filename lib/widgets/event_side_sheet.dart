@@ -293,6 +293,7 @@ class _EventFormState extends State<_EventForm> {
                   label: 'Title',
                   child: TextField(
                     controller: _titleController,
+                    maxLength: 25,
                     textCapitalization: TextCapitalization.sentences,
                     // Refresh the inline error live once a save was attempted.
                     onChanged: (_) {
@@ -306,6 +307,7 @@ class _EventFormState extends State<_EventForm> {
                   label: 'Description',
                   child: TextField(
                     controller: _descriptionController,
+                    maxLength: 300,
                     maxLines: 3,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: _fieldDecoration('What is happening?'),
@@ -599,7 +601,7 @@ class _MediaField extends StatelessWidget {
 
 // ── Location field (tap-to-pin map + readout) ────────────────────────────────
 
-class _LocationField extends StatelessWidget {
+class _LocationField extends StatefulWidget {
   const _LocationField({
     required this.location,
     required this.errorText,
@@ -611,22 +613,108 @@ class _LocationField extends StatelessWidget {
   final ValueChanged<LatLng> onChanged;
 
   @override
+  State<_LocationField> createState() => _LocationFieldState();
+}
+
+class _LocationFieldState extends State<_LocationField> {
+  // false → tap-to-pin map, true → manual lat/lng text fields.
+  bool _manual = false;
+  late final TextEditingController _latController;
+  late final TextEditingController _lngController;
+
+  @override
+  void initState() {
+    super.initState();
+    _latController = TextEditingController(text: _format(widget.location?.latitude));
+    _lngController = TextEditingController(text: _format(widget.location?.longitude));
+  }
+
+  @override
+  void dispose() {
+    _latController.dispose();
+    _lngController.dispose();
+    super.dispose();
+  }
+
+  String _format(double? v) => v?.toStringAsFixed(5) ?? '';
+
+  void _toggleMode() {
+    setState(() {
+      _manual = !_manual;
+      if (_manual) {
+        // Seed the text fields from whatever the map currently holds.
+        _latController.text = _format(widget.location?.latitude);
+        _lngController.text = _format(widget.location?.longitude);
+      }
+    });
+  }
+
+  void _onManualChanged() {
+    final lat = double.tryParse(_latController.text.trim());
+    final lng = double.tryParse(_lngController.text.trim());
+    if (lat == null || lng == null) return;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+    widget.onChanged(LatLng(lat, lng));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final location = widget.location;
     final readout = location != null
-        ? 'Lat ${location!.latitude.toStringAsFixed(5)}, '
-            'Lng ${location!.longitude.toStringAsFixed(5)}'
-        : (errorText ?? 'Tap the map to set a location.');
+        ? 'Lat ${location.latitude.toStringAsFixed(5)}, '
+            'Lng ${location.longitude.toStringAsFixed(5)}'
+        : (widget.errorText ?? 'Tap the map to set a location.');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _LocationMap(value: location, onChanged: onChanged),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: _toggleMode,
+            icon: Icon(_manual ? Icons.map_outlined : Icons.keyboard, size: 16),
+            label: Text(_manual ? 'Map' : 'Input'),
+            style: TextButton.styleFrom(
+              foregroundColor: _kPurple,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (_manual)
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _latController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(signed: true, decimal: true),
+                  onChanged: (_) => _onManualChanged(),
+                  decoration: _fieldDecoration('Latitude'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _lngController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(signed: true, decimal: true),
+                  onChanged: (_) => _onManualChanged(),
+                  decoration: _fieldDecoration('Longitude'),
+                ),
+              ),
+            ],
+          )
+        else
+          _LocationMap(value: location, onChanged: widget.onChanged),
         const SizedBox(height: 6),
         Text(
           readout,
           style: TextStyle(
             fontSize: 12,
-            color: errorText != null
+            color: widget.errorText != null
                 ? const Color(0xFFEF4444)
                 : const Color(0xFF64748B),
           ),
@@ -742,9 +830,14 @@ class _TagField extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final t in selectedExisting)
-                _TagChip(label: t.name, onDeleted: () => onRemoveExisting(t.id)),
+                _TagChip(
+                  key: ValueKey('tag-${t.id}'),
+                  label: t.name,
+                  onDeleted: () => onRemoveExisting(t.id),
+                ),
               for (final name in newTagNames)
                 _TagChip(
+                  key: ValueKey('new-$name'),
                   label: name,
                   isNew: true,
                   onDeleted: () => onRemoveNew(name),
@@ -759,6 +852,7 @@ class _TagField extends StatelessWidget {
 
 class _TagChip extends StatelessWidget {
   const _TagChip({
+    super.key,
     required this.label,
     required this.onDeleted,
     this.isNew = false,
@@ -830,6 +924,12 @@ class _TagSearchFieldState extends State<_TagSearchField> {
     };
 
     return Autocomplete<_TagOption>(
+      // Autocomplete only re-runs optionsBuilder when the field text changes,
+      // so without this key the dropdown's list would go stale after a tag is
+      // added or removed. Re-keying on the current selection forces a refresh.
+      key: ValueKey(
+        Object.hashAll([...widget.selectedTagIds, ...widget.newTagNames]),
+      ),
       optionsBuilder: (value) {
         final query = value.text.trim();
         final lower = query.toLowerCase();

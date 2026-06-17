@@ -18,17 +18,27 @@ Color _paletteColor(int index) {
   return HSVColor.fromAHSV(1, hue, 0.65, 0.85).toColor();
 }
 
-/// First palette colour whose ARGB value isn't already [used].
+/// Groups may not use white, black, or red. The palette never yields white or
+/// black (fixed saturation/value), so in practice this rejects red hues.
+bool _isAllowedColor(Color c) {
+  final hsv = HSVColor.fromColor(c);
+  final isBlack = hsv.value < 0.15;
+  final isWhite = hsv.saturation < 0.12 && hsv.value > 0.9;
+  final isRed = (hsv.hue < 20 || hsv.hue > 340) && hsv.saturation > 0.35;
+  return !(isBlack || isWhite || isRed);
+}
+
+/// First allowed palette colour whose ARGB value isn't already [used].
 Color _firstAvailableColor(Set<int> used) {
   for (var i = 0; i < 1000; i++) {
     final c = _paletteColor(i);
-    if (!used.contains(c.toARGB32())) return c;
+    if (_isAllowedColor(c) && !used.contains(c.toARGB32())) return c;
   }
   return _paletteColor(0);
 }
 
-/// The currently [selected] colour followed by unused palette colours, so a
-/// colour claimed by another group is never offered again.
+/// The currently [selected] colour followed by unused, allowed palette colours,
+/// so a colour claimed by another group (or a banned one) is never offered.
 List<Color> _availableSwatches(Set<int> used, Color selected) {
   final result = <Color>[selected];
   final selectedValue = selected.toARGB32();
@@ -36,6 +46,7 @@ List<Color> _availableSwatches(Set<int> used, Color selected) {
     final c = _paletteColor(i);
     final value = c.toARGB32();
     if (value == selectedValue || used.contains(value)) continue;
+    if (!_isAllowedColor(c)) continue;
     result.add(c);
   }
   return result;
@@ -415,6 +426,7 @@ class _GroupForm extends StatelessWidget {
                 TextField(
                   controller: nameController,
                   autofocus: true,
+                  maxLength: 15,
                   textCapitalization: TextCapitalization.words,
                   onChanged: (_) => onNameChanged(),
                   decoration: InputDecoration(
