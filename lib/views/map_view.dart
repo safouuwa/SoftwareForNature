@@ -22,14 +22,29 @@ class MapView extends StatefulWidget {
 
 class _MapViewState extends State<MapView> {
   double _minZoom = 2.0;
-  double _lastKnownWidth = 0;
+  double _lastKnownDimension = 0;
 
   // Defer minZoom updates to after the frame so flutter_map never receives
   // new MapOptions while the camera violates the new constraints.
-  void _scheduleMinZoomUpdate(double width) {
-    if (width == _lastKnownWidth) return;
-    _lastKnownWidth = width;
-    final newMinZoom = (log(width / 256) / log(2)).clamp(2.0, 5.0);
+  //
+  // minZoom is derived from the LARGER of width/height: the world is square
+  // (256 * 2^zoom px on both axes) and CameraConstraint.contain spans nearly
+  // the full Mercator range on both axes, so the binding dimension can be
+  // either one. Using only width let a tall (e.g. fullscreen) viewport exceed
+  // the world's height, forcing contain to shift the camera and tripping the
+  // `constrain(camera) == camera` assertion in flutter_map.
+  //
+  // The +0.25 is a safety margin: log2(dimension / 256) is the EXACT zoom at
+  // which the world is the same pixel size as the viewport. At that boundary
+  // CameraConstraint.contain has zero slack, so floating-point rounding makes
+  // constrain() shift the camera by a sub-pixel and the (exact-equality)
+  // assertion in flutter_map fails. The margin makes the world strictly larger
+  // than the viewport so contain is a true no-op and the assertion holds.
+  void _scheduleMinZoomUpdate(double width, double height) {
+    final dimension = width > height ? width : height;
+    if (dimension == _lastKnownDimension) return;
+    _lastKnownDimension = dimension;
+    final newMinZoom = (log(dimension / 256) / log(2) + 0.25).clamp(2.0, 6.0);
     if ((newMinZoom - _minZoom).abs() <= 0.01) return;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -39,7 +54,16 @@ class _MapViewState extends State<MapView> {
       try {
         final controller = widget.mainController.flutterMapController;
         if (controller.camera.zoom < newMinZoom) {
-          controller.move(controller.camera.center, newMinZoom);
+          // Forced zoom-out (e.g. the viewport grew on fullscreen): at the new
+          // minimum the whole world barely fits, so the valid range for the
+          // camera center collapses to a tiny window. Re-center on the middle
+          // of the constraint bounds — LatLng(0, 0) projects to the exact
+          // midpoint of that window, so it sits strictly inside the range and
+          // ContainCamera.constrain() is a true no-op. Moving to the current
+          // center instead lands the camera on the window's edge, where the
+          // unproject/project round-trip rounds back outside and trips
+          // flutter_map's `constrain(camera) == camera` assertion.
+          controller.move(const LatLng(0, 0), newMinZoom);
         }
       } catch (_) {}
       setState(() => _minZoom = newMinZoom);
@@ -66,7 +90,10 @@ class _MapViewState extends State<MapView> {
           borderRadius: BorderRadius.circular(12),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              _scheduleMinZoomUpdate(constraints.maxWidth);
+              _scheduleMinZoomUpdate(
+                constraints.maxWidth,
+                constraints.maxHeight,
+              );
 
               return Stack(
                 children: [
