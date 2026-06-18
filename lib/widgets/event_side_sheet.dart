@@ -213,7 +213,7 @@ class _EventFormState extends State<_EventForm> {
   }
 
   Future<void> _pickMedia() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
+    final result = await FilePicker.platform.pickFiles(type: FileType.image);
     final path = result?.files.single.path;
     if (path != null) setState(() => _mediaPath = path);
   }
@@ -553,8 +553,8 @@ class _MediaField extends StatelessWidget {
       children: [
         OutlinedButton.icon(
           onPressed: onPick,
-          icon: const Icon(Icons.upload_file, size: 18),
-          label: Text(path == null ? 'Upload file' : 'Replace'),
+          icon: const Icon(Icons.image_outlined, size: 18),
+          label: Text(path == null ? 'Upload image' : 'Replace'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _kPurple,
             side: const BorderSide(color: _kBorder),
@@ -590,7 +590,7 @@ class _MediaField extends StatelessWidget {
         else
           const Expanded(
             child: Text(
-              'No file selected',
+              'No image selected',
               style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
             ),
           ),
