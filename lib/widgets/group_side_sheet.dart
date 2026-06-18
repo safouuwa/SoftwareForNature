@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../controllers/group_controller.dart';
+import '../controllers/controllers.dart';
 import '../models/group.dart';
 import '../models/user.dart';
 
@@ -69,8 +69,6 @@ void showGroupSideSheet(BuildContext context) {
   );
 }
 
-// ── Sheet root ─────────────────────────────────────────────────────────────
-
 class _GroupSideSheet extends StatefulWidget {
   const _GroupSideSheet();
 
@@ -97,7 +95,7 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
 
   void _openCreate() {
     _nameController.clear();
-    final used = context.read<GroupController>().usedColorValues();
+    final used = context.read<MainController>().usedColorValues();
     _selectedColor = _firstAvailableColor(used);
     setState(() {
       _selectedUserIds.clear();
@@ -110,7 +108,7 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
   Future<void> _openEdit(Group group) async {
     _nameController.text = group.name;
     _selectedColor = group.color;
-    final members = await context.read<GroupController>().memberIds(group.id);
+    final members = await context.read<MainController>().memberIds(group.id);
     if (!mounted) return;
     setState(() {
       _selectedUserIds
@@ -132,7 +130,7 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
 
   Future<void> _save() async {
     final name = _nameController.text.trim();
-    final ctrl = context.read<GroupController>();
+    final ctrl = context.read<MainController>();
     if (name.isEmpty) {
       setState(() => _nameError = 'Name is required.');
       return;
@@ -207,8 +205,6 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
   }
 }
 
-// ── Header ─────────────────────────────────────────────────────────────────
-
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader({
     required this.mode,
@@ -259,8 +255,6 @@ class _SheetHeader extends StatelessWidget {
   }
 }
 
-// ── List view ──────────────────────────────────────────────────────────────
-
 class _GroupList extends StatelessWidget {
   const _GroupList({
     required this.onEdit,
@@ -272,7 +266,7 @@ class _GroupList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<GroupController>(
+    return Consumer<MainController>(
       builder: (_, ctrl, __) {
         if (ctrl.loading) {
           return const Center(child: CircularProgressIndicator());
@@ -378,8 +372,6 @@ class _GroupTile extends StatelessWidget {
   }
 }
 
-// ── Create / Edit form ─────────────────────────────────────────────────────
-
 class _GroupForm extends StatelessWidget {
   const _GroupForm({
     required this.nameController,
@@ -405,7 +397,7 @@ class _GroupForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = context.watch<GroupController>();
+    final ctrl = context.watch<MainController>();
     final used = ctrl.usedColorValues(excludeId: editingGroupId);
     final swatches = _availableSwatches(used, selectedColor);
     final selectedUsers =
@@ -554,8 +546,6 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-// ── Searchable user dropdown ─────────────────────────────────────────────────
-
 class _UserSearchField extends StatefulWidget {
   const _UserSearchField({
     required this.selectedUserIds,
@@ -574,7 +564,7 @@ class _UserSearchFieldState extends State<_UserSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final users = context.watch<GroupController>().users;
+    final users = context.watch<MainController>().users;
     final available =
         users.where((u) => !widget.selectedUserIds.contains(u.id)).toList();
 

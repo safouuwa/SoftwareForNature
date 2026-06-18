@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../models/group.dart';
+
 class MapGroupLegend extends StatelessWidget {
   const MapGroupLegend({super.key, required this.groups});
 
-  final List<Map<String, String>> groups;
+  final List<Group> groups;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +23,7 @@ class MapGroupLegend extends StatelessWidget {
 class GroupWidget extends StatelessWidget {
   const GroupWidget({super.key, this.group});
 
-  final Map<String, String>? group;
+  final Group? group;
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +31,11 @@ class GroupWidget extends StatelessWidget {
       height: 35,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: group != null ? Color(int.parse(group!['Color']!)) : Colors.grey,
+        color: group?.color ?? Colors.grey,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        group?['Name'] ?? 'Unknown Group',
+        group?.name ?? 'Unknown Group',
         style: const TextStyle(color: Colors.white, fontSize: 12),
         overflow: TextOverflow.ellipsis,
       ),

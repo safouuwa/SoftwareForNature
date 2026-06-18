@@ -38,7 +38,6 @@ class TopBarView extends StatelessWidget {
   }
 }
 
-
 class _ManageGroupsButton extends StatelessWidget {
   const _ManageGroupsButton();
 

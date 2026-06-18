@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
+import '../models/models.dart';
+
 class _EventTime {
   _EventTime({required this.event, required this.start, required this.end});
 
-  final Map<String, String> event;
+  final Event event;
   final DateTime start;
   final DateTime end;
 }
@@ -15,7 +17,7 @@ class _EventTime {
 class _EventLaneEntry {
   _EventLaneEntry({required this.event, required this.laneIndex});
 
-  final Map<String, String> event;
+  final Event event;
   final int laneIndex;
 }
 
@@ -30,7 +32,7 @@ class TimelineLane extends StatelessWidget {
   });
 
   final MainController controller;
-  final String category;
+  final Category category;
   final double minTimelineWidth;
   final double eventHeight;
   final double rowBaseHeight;
@@ -39,22 +41,15 @@ class TimelineLane extends StatelessWidget {
   static const double _collapsedHeight = 48.0;
   static const double _instantWidth = 48.0;
 
-  List<_EventLaneEntry> _buildLanes(List<Map<String, String>> events) {
+  List<_EventLaneEntry> _buildLanes(List<Event> events) {
     final parsed = <_EventTime>[];
 
     for (final event in events) {
-      final startRaw = event['StartDate'];
-      final endRaw = event['EndDate'];
-
-      if (startRaw == null || endRaw == null) {
-        continue;
-      }
-
       parsed.add(
         _EventTime(
           event: event,
-          start: DateTime.parse(startRaw),
-          end: DateTime.parse(endRaw),
+          start: event.startdate,
+          end: event.enddate,
         ),
       );
     }
@@ -144,13 +139,13 @@ class TimelineLane extends StatelessWidget {
                         const SizedBox(width: 4),
                         Center(
                           child: Text(
-                            category,
+                            category.name,
                             style: Theme.of(context).textTheme.titleSmall,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 24),
-                        if (controller.categories.first != category)
+                        if (controller.categories.first.id != category.id)
                           Align(
                             alignment: Alignment.bottomRight,
                             child: InkWell(
@@ -212,12 +207,8 @@ class TimelineLane extends StatelessWidget {
                                               Builder(
                                                 builder: (context) {
                                                   final event = placement.event;
-                                                  final start = DateTime.parse(
-                                                    event['StartDate']!,
-                                                  );
-                                                  final end = DateTime.parse(
-                                                    event['EndDate']!,
-                                                  );
+                                                  final start = event.startdate;
+                                                  final end = event.enddate;
                                                   final clamped = mainController
                                                       .clampToView(start, end);
                                                   final left = mainController
@@ -291,12 +282,13 @@ class EventWidget extends StatelessWidget {
     this.isInstant = false,
   });
 
-  final Map<String, String>? event;
-  final Map<String, String>? group;
+  final Event? event;
+  final Group? group;
   final MainController controller;
   final bool isInstant;
 
-  bool get checkbox => controller.selectedEvents.any((ev) => ev == event);
+  bool get checkbox =>
+      event != null && controller.selectedEvents.any((ev) => ev.id == event!.id);
 
   static const double _iconsWidth = 84.0;
   static const double _checkboxWidth = 48.0;
@@ -320,18 +312,16 @@ class EventWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = event == controller.highlightedEvent
+    final color = (event != null && controller.isHighlighted(event!))
         ? Colors.black
-        : group != null
-        ? Color(int.parse(group!['Color']!))
-        : Colors.grey;
+        : group?.color ?? Colors.grey;
 
     if (isInstant) {
       return InkWell(
         onTap: () => {
           controller.markHighlightedEvent(event!),
           controller.zoomToLocation(
-            LatLng(double.parse(event!['lat']!), double.parse(event!['lng']!)),
+            LatLng(double.parse(event!.lat), double.parse(event!.lng)),
           ),
         },
         customBorder: const CircleBorder(),
@@ -352,7 +342,7 @@ class EventWidget extends StatelessWidget {
       onTap: () => {
         controller.markHighlightedEvent(event!),
         controller.zoomToLocation(
-          LatLng(double.parse(event!['lat']!), double.parse(event!['lng']!)),
+          LatLng(double.parse(event!.lat), double.parse(event!.lng)),
         ),
       },
       child: Container(
@@ -380,7 +370,7 @@ class EventWidget extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          event?['Name'] ?? 'Unknown Event',
+                          event?.title ?? 'Unknown Event',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -390,17 +380,14 @@ class EventWidget extends StatelessWidget {
                         ),
                       ),
                       if (showIcons) ...[
-                        //check if event starts before timeframe selected
-                        if (DateTime.parse(
-                          event!["StartDate"]!,
-                        ).isBefore(controller.baseTimeView.start))
+                        if (event!.startdate.isBefore(
+                          controller.baseTimeView.start,
+                        ))
                           Icon(Icons.arrow_back, color: Colors.red),
-                        //check if event ends beyond timeframe selected
-                        if (DateTime.parse(
-                          event!["EndDate"]!,
-                        ).isAfter(controller.baseTimeView.end))
+                        if (event!.enddate.isAfter(controller.baseTimeView.end))
                           Icon(Icons.arrow_forward, color: Colors.red),
-                        //later on, add the check for if it actually contains these items
+                        // These icons are placeholders — not yet driven by
+                        // whether the event actually has comments/media.
                         Icon(Icons.comment),
                         Icon(Icons.video_camera_back),
                         Icon(Icons.attachment),
@@ -432,9 +419,8 @@ class _LanePreviewPainter extends CustomPainter {
   final List<_EventLaneEntry> placements;
   final double timelineWidth;
 
-  Color _colorFor(Map<String, String> event) {
-    final color = controller.getGroupForEvent(event)?['Color'];
-    return color != null ? Color(int.parse(color)) : Colors.grey;
+  Color _colorFor(Event event) {
+    return controller.getGroupForEvent(event)?.color ?? Colors.grey;
   }
 
   @override
@@ -454,8 +440,8 @@ class _LanePreviewPainter extends CustomPainter {
 
     for (final placement in placements) {
       final event = placement.event;
-      final start = DateTime.parse(event['StartDate']!);
-      final end = DateTime.parse(event['EndDate']!);
+      final start = event.startdate;
+      final end = event.enddate;
       final clamped = controller.clampToView(start, end);
       final left = controller.positionFor(clamped.start, timelineWidth);
       final width = controller.widthFor(

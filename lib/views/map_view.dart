@@ -7,10 +7,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/controllers.dart';
-import '../utilities/utilities.dart';
+import '../models/models.dart';
 import '../widgets/advanced_map_marker.dart';
-import '../widgets/event_side_sheet.dart';
-import '../widgets/group_side_sheet.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
@@ -193,10 +191,7 @@ class _MapViewState extends State<MapView> {
 
   List<fm.Marker> _buildMarkers(MainController controller) {
     final clusters = _computeClusters(
-      controller
-          .currentEventsInView()
-          .where((e) => e['lat'] != null && e['lng'] != null)
-          .toList(),
+      controller.currentEventsInView(),
       controller.flutterMapController,
     );
 
@@ -207,19 +202,14 @@ class _MapViewState extends State<MapView> {
     }).toList();
   }
 
-  fm.Marker _buildSingleMarker(
-    Map<String, String> location,
-    MainController controller,
-  ) {
+  fm.Marker _buildSingleMarker(Event location, MainController controller) {
     final point = LatLng(
-      double.parse(location['lat']!),
-      double.parse(location['lng']!),
+      double.parse(location.lat),
+      double.parse(location.lng),
     );
-    final event = controller.currentEventForLocation(point);
+    final event = controller.currentEventForLocation(point) ?? location;
     final group = controller.getGroupForEvent(event);
-    final groupColor = group != null
-        ? Color(int.parse(group['Color']!))
-        : Colors.grey;
+    final groupColor = group?.color ?? Colors.grey;
 
     if (controller.isAdvanced(point)) {
       return fm.Marker(
@@ -228,9 +218,9 @@ class _MapViewState extends State<MapView> {
         height: 106,
         alignment: const Alignment(0, 0.58),
         child: AdvancedMapMarker(
-          eventName: event['Name'] ?? '',
-          eventStart: DateTime.parse(event["StartDate"]!),
-          eventEnd: DateTime.parse(event["EndDate"]!),
+          eventName: event.title,
+          eventStart: event.startdate,
+          eventEnd: event.enddate,
           rangeStart: controller.baseTimeView.start,
           rangeEnd: controller.baseTimeView.end,
           groupColor: groupColor,
@@ -251,9 +241,9 @@ class _MapViewState extends State<MapView> {
       height: 78,
       alignment: const Alignment(0, 0.45),
       child: StandardMapMarker(
-        eventName: event['Name'] ?? '',
-        eventStart: DateTime.parse(event["StartDate"]!),
-        eventEnd: DateTime.parse(event["EndDate"]!),
+        eventName: event.title,
+        eventStart: event.startdate,
+        eventEnd: event.enddate,
         rangeStart: controller.baseTimeView.start,
         rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
@@ -266,7 +256,7 @@ class _MapViewState extends State<MapView> {
   }
 
   fm.Marker _buildClusterMarker(
-    List<Map<String, String>> cluster,
+    List<Event> cluster,
     MainController controller,
   ) {
     final key = _clusterKey(cluster);
@@ -274,15 +264,11 @@ class _MapViewState extends State<MapView> {
         cluster
             .expand(
               (l) => controller.eventsForLocation(
-                LatLng(double.parse(l['lat']!), double.parse(l['lng']!)),
+                LatLng(double.parse(l.lat), double.parse(l.lng)),
               ),
             )
             .toList()
-          ..sort(
-            (a, b) => DateTime.parse(
-              a['StartDate']!,
-            ).compareTo(DateTime.parse(b['StartDate']!)),
-          );
+          ..sort((a, b) => a.startdate.compareTo(b.startdate));
     if (allRawEvents.isEmpty) {
       return fm.Marker(
         point: LatLng(0, 0),
@@ -291,27 +277,23 @@ class _MapViewState extends State<MapView> {
         child: const SizedBox.shrink(),
       );
     }
-    // Swap later to check ID instead of name, but for now, remove duplicates by name to avoid duplicate markers in the cluster.
-    List<Map<String, String>> allEvents = [];
+    // De-duplicate by id so the same event never shows twice in a cluster.
+    final List<Event> allEvents = [];
     for (final e in allRawEvents) {
-      if (allEvents.where((event) => event['Name'] == e['Name']).isEmpty) {
+      if (allEvents.every((event) => event.id != e.id)) {
         allEvents.add(e);
       }
     }
     final index = controller.clusterEventIndex(key);
-    final event = allEvents.isEmpty
-        ? const <String, String>{}
-        : allEvents[index];
+    final event = allEvents[index % allEvents.length];
     final group = controller.getGroupForEvent(event);
-    final groupColor = group != null
-        ? Color(int.parse(group['Color']!))
-        : Colors.grey;
+    final groupColor = group?.color ?? Colors.grey;
 
     final centerLat =
-        cluster.map((l) => double.parse(l['lat']!)).reduce((a, b) => a + b) /
+        cluster.map((l) => double.parse(l.lat)).reduce((a, b) => a + b) /
         cluster.length;
     final centerLng =
-        cluster.map((l) => double.parse(l['lng']!)).reduce((a, b) => a + b) /
+        cluster.map((l) => double.parse(l.lng)).reduce((a, b) => a + b) /
         cluster.length;
     final centerPoint = LatLng(centerLat, centerLng);
 
@@ -321,9 +303,9 @@ class _MapViewState extends State<MapView> {
       height: 106,
       alignment: const Alignment(0, 0.58),
       child: AdvancedMapMarker(
-        eventName: event['Name'] ?? '',
-        eventStart: DateTime.parse(event["StartDate"]!),
-        eventEnd: DateTime.parse(event["EndDate"]!),
+        eventName: event.title,
+        eventStart: event.startdate,
+        eventEnd: event.enddate,
         rangeStart: controller.baseTimeView.start,
         rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
@@ -337,8 +319,8 @@ class _MapViewState extends State<MapView> {
   }
 }
 
-List<List<Map<String, String>>> _computeClusters(
-  List<Map<String, String>> locations,
+List<List<Event>> _computeClusters(
+  List<Event> locations,
   fm.MapController mapController,
 ) {
   final n = locations.length;
@@ -349,8 +331,8 @@ List<List<Map<String, String>>> _computeClusters(
     points = List.generate(n, (i) {
       final p = mapController.camera.latLngToScreenPoint(
         LatLng(
-          double.parse(locations[i]['lat']!),
-          double.parse(locations[i]['lng']!),
+          double.parse(locations[i].lat),
+          double.parse(locations[i].lng),
         ),
       );
       return (x: p.x, y: p.y);
@@ -379,7 +361,7 @@ List<List<Map<String, String>>> _computeClusters(
     }
   }
 
-  final groups = <int, List<Map<String, String>>>{};
+  final groups = <int, List<Event>>{};
   for (int i = 0; i < n; i++) {
     groups.putIfAbsent(find(i), () => []).add(locations[i]);
   }
@@ -387,10 +369,8 @@ List<List<Map<String, String>>> _computeClusters(
   return groups.values.toList();
 }
 
-String _clusterKey(List<Map<String, String>> cluster) {
-  return (cluster.map((l) => '${l['lat']},${l['lng']}').toList()..sort()).join(
-    '|',
-  );
+String _clusterKey(List<Event> cluster) {
+  return (cluster.map((l) => '${l.lat},${l.lng}').toList()..sort()).join('|');
 }
 
 class _ZoomButton extends StatelessWidget {

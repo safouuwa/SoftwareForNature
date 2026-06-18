@@ -1,12 +1,11 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
-import '../controllers/event_controller.dart';
-import '../controllers/group_controller.dart';
+import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
 
@@ -65,8 +64,6 @@ String _fmtDateTime(DateTime d) {
   return '${d.year}-${two(d.month)}-${two(d.day)}  ${two(d.hour)}:${two(d.minute)}';
 }
 
-// ── Sheet root ─────────────────────────────────────────────────────────────
-
 class _EventSideSheet extends StatelessWidget {
   const _EventSideSheet();
 
@@ -97,8 +94,6 @@ class _EventSideSheet extends StatelessWidget {
     );
   }
 }
-
-// ── Header ─────────────────────────────────────────────────────────────────
 
 class _SheetHeader extends StatelessWidget {
   const _SheetHeader({required this.onClose});
@@ -132,8 +127,6 @@ class _SheetHeader extends StatelessWidget {
   }
 }
 
-// ── Create form ──────────────────────────────────────────────────────────────
-
 class _EventForm extends StatefulWidget {
   const _EventForm({required this.onDone});
 
@@ -164,11 +157,10 @@ class _EventFormState extends State<_EventForm> {
   @override
   void initState() {
     super.initState();
-    final eventCtrl = context.read<EventController>();
-    final groupCtrl = context.read<GroupController>();
+    final ctrl = context.read<MainController>();
     _categoryId =
-        eventCtrl.categories.isNotEmpty ? eventCtrl.categories.first.id : null;
-    _groupId = groupCtrl.groups.isNotEmpty ? groupCtrl.groups.first.id : null;
+        ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
+    _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
     _start = DateTime.now();
     _end = _start.add(const Duration(hours: 2));
   }
@@ -212,9 +204,8 @@ class _EventFormState extends State<_EventForm> {
   }
 
   Future<void> _pickMedia() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image);
-    final path = result?.files.single.path;
-    if (path != null) setState(() => _mediaPath = path);
+    final image = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (image != null) setState(() => _mediaPath = image.path);
   }
 
   void _addNewTag(String name) {
@@ -255,7 +246,7 @@ class _EventFormState extends State<_EventForm> {
     );
 
     setState(() => _saving = true);
-    await context.read<EventController>().createEvent(
+    await context.read<MainController>().createEvent(
           event,
           tagIds: _selectedTagIds.toList(),
           newTagNames: _newTagNames,
@@ -275,9 +266,9 @@ class _EventFormState extends State<_EventForm> {
 
   @override
   Widget build(BuildContext context) {
-    final eventCtrl = context.watch<EventController>();
-    final groups = context.watch<GroupController>().groups;
-    final categories = eventCtrl.categories;
+    final ctrl = context.watch<MainController>();
+    final groups = ctrl.groups;
+    final categories = ctrl.categories;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -598,8 +589,6 @@ class _MediaField extends StatelessWidget {
   }
 }
 
-// ── Location field (tap-to-pin map + readout) ────────────────────────────────
-
 class _LocationField extends StatefulWidget {
   const _LocationField({
     required this.location,
@@ -785,8 +774,6 @@ class _LocationMapState extends State<_LocationMap> {
   }
 }
 
-// ── Tags (searchable dropdown + chips) ───────────────────────────────────────
-
 class _TagField extends StatelessWidget {
   const _TagField({
     required this.selectedTagIds,
@@ -807,7 +794,7 @@ class _TagField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedExisting = context
-        .watch<EventController>()
+        .watch<MainController>()
         .tags
         .where((t) => selectedTagIds.contains(t.id))
         .toList();
@@ -914,7 +901,7 @@ class _TagSearchFieldState extends State<_TagSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final tags = context.watch<EventController>().tags;
+    final tags = context.watch<MainController>().tags;
     final available =
         tags.where((t) => !widget.selectedTagIds.contains(t.id)).toList();
     final takenNames = <String>{

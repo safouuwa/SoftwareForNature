@@ -23,7 +23,11 @@ class GroupRepositoryImpl implements GroupRepository {
       'name': name,
       'color': color.toARGB32(),
     });
-    await setMembers(id, memberIds);
+    // A brand-new group has no members to clear, so only touch user_groups
+    // when there's actually something to insert.
+    if (memberIds.isNotEmpty) {
+      await setMembers(id, memberIds);
+    }
     return Group(id: id, name: name, color: color);
   }
 
