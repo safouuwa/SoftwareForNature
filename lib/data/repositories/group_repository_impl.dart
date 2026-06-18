@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/repositories/group_repository.dart';
 import '../../models/group.dart';
+import '../../models/users_groups.dart';
 import '../database_helper.dart';
 
 class GroupRepositoryImpl implements GroupRepository {
@@ -47,11 +48,10 @@ class GroupRepositoryImpl implements GroupRepository {
     final db = await DatabaseHelper.instance.database;
     final rows = await db.query(
       'user_groups',
-      columns: ['user_id'],
       where: 'group_id = ?',
       whereArgs: [groupId],
     );
-    return rows.map((r) => r['user_id'] as int).toList();
+    return rows.map(UserGroup.fromMap).map((m) => m.userId).toList();
   }
 
   @override
@@ -64,10 +64,10 @@ class GroupRepositoryImpl implements GroupRepository {
         whereArgs: [groupId],
       );
       for (final userId in userIds) {
-        await txn.insert('user_groups', {
-          'user_id': userId,
-          'group_id': groupId,
-        });
+        await txn.insert(
+          'user_groups',
+          UserGroup(id: 0, userId: userId, groupId: groupId).toMap(),
+        );
       }
     });
   }

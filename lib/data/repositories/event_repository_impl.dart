@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../domain/repositories/event_repository.dart';
 import '../../models/event.dart';
+import '../../models/event_tag.dart';
 import '../database_helper.dart';
 
 class EventRepositoryImpl implements EventRepository {
@@ -24,7 +25,10 @@ class EventRepositoryImpl implements EventRepository {
     if (tagIds.isEmpty) return;
     final batch = db.batch();
     for (final tagId in tagIds) {
-      batch.insert('event_tags', {'event_id': eventId, 'tag_id': tagId});
+      batch.insert(
+        'event_tags',
+        EventTag(id: 0, eventId: eventId, tagId: tagId).toMap(),
+      );
     }
     await batch.commit(noResult: true);
   }
