@@ -589,6 +589,11 @@ class _UserSearchFieldState extends State<_UserSearchField> {
         users.where((u) => !widget.selectedUserIds.contains(u.id)).toList();
 
     return Autocomplete<User>(
+      // Autocomplete only re-runs optionsBuilder when the field text changes,
+      // so without this key the dropdown's list would go stale after a member
+      // is added or removed. Re-keying on the current selection forces a
+      // refresh so just-removed users reappear and added ones drop out.
+      key: ValueKey(Object.hashAll(widget.selectedUserIds)),
       optionsBuilder: (value) {
         final query = value.text.trim().toLowerCase();
         return available.where(
