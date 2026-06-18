@@ -5,13 +5,17 @@ import 'event_timeline_bar.dart';
 class StatusPanelWidget extends StatelessWidget {
   const StatusPanelWidget({
     super.key,
-    required this.startMinutes,
-    required this.endMinutes,
+    required this.eventStart,
+    required this.eventEnd,
+    required this.rangeStart,
+    required this.rangeEnd,
     required this.groupColor,
   });
 
-  final int startMinutes;
-  final int endMinutes;
+  final DateTime eventStart;
+  final DateTime eventEnd;
+  final DateTime rangeStart;
+  final DateTime rangeEnd;
   final Color groupColor;
 
   @override
@@ -33,8 +37,10 @@ class StatusPanelWidget extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
       child: EventTimelineBar(
-        startMinutes: startMinutes,
-        endMinutes: endMinutes,
+        eventStart: eventStart,
+        eventEnd: eventEnd,
+        rangeStart: rangeStart,
+        rangeEnd: rangeEnd,
         groupColor: groupColor,
       ),
     );
