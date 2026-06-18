@@ -15,13 +15,13 @@ class EventController extends ChangeNotifier {
   final TagRepository _tagRepo;
 
   List<Event> _events = [];
-  List<Event> get events => List.unmodifiable(_events);
+  List<Event> get events => _events;
 
   List<Category> _categories = [];
-  List<Category> get categories => List.unmodifiable(_categories);
+  List<Category> get categories => _categories;
 
   List<Tag> _tags = [];
-  List<Tag> get tags => List.unmodifiable(_tags);
+  List<Tag> get tags => _tags;
 
   bool _loading = false;
   bool get loading => _loading;

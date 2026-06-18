@@ -76,7 +76,6 @@ class _EventSideSheet extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Material(
         color: Colors.white,
-        elevation: 8,
         child: SizedBox(
           width: _kSheetWidth,
           child: SafeArea(

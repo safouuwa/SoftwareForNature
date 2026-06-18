@@ -14,10 +14,10 @@ class GroupController extends ChangeNotifier {
   final UserRepository _userRepository;
 
   List<Group> _groups = [];
-  List<Group> get groups => List.unmodifiable(_groups);
+  List<Group> get groups => _groups;
 
   List<User> _users = [];
-  List<User> get users => List.unmodifiable(_users);
+  List<User> get users => _users;
 
   bool _loading = false;
   bool get loading => _loading;

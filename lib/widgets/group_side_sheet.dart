@@ -163,7 +163,6 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
       alignment: Alignment.centerRight,
       child: Material(
         color: Colors.white,
-        elevation: 8,
         child: SizedBox(
           width: _kSheetWidth,
           child: SafeArea(
@@ -458,15 +457,6 @@ class _GroupForm extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: selected
                               ? Border.all(color: Colors.white, width: 2)
-                              : null,
-                          boxShadow: selected
-                              ? [
-                                  BoxShadow(
-                                    color: color.withValues(alpha: 0.5),
-                                    blurRadius: 6,
-                                    spreadRadius: 1,
-                                  ),
-                                ]
                               : null,
                         ),
                         child: selected
