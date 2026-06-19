@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'mock_seed.dart';
@@ -25,7 +24,7 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -66,9 +65,10 @@ class DatabaseHelper {
     // Many-to-many: users ↔ groups
     await db.execute('''
       CREATE TABLE user_groups (
+        id       INTEGER PRIMARY KEY,
         user_id  INTEGER NOT NULL REFERENCES users(id),
         group_id INTEGER NOT NULL REFERENCES groups(id),
-        PRIMARY KEY (user_id, group_id)
+        UNIQUE (user_id, group_id)
       )
     ''');
 
@@ -106,9 +106,10 @@ class DatabaseHelper {
     // Many-to-many: events ↔ tags
     await db.execute('''
       CREATE TABLE event_tags (
+        id       INTEGER PRIMARY KEY,
         event_id INTEGER NOT NULL REFERENCES events(id),
         tag_id   INTEGER NOT NULL REFERENCES tags(id),
-        PRIMARY KEY (event_id, tag_id)
+        UNIQUE (event_id, tag_id)
       )
     ''');
 

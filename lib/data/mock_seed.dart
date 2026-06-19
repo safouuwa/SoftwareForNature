@@ -77,7 +77,6 @@ class MockSeed {
     // Events at Iceland share the same coordinates → multi-event pin
     // Events at Japan share the same coordinates → multi-event pin
     for (final e in [
-      // ── GROUP 1 – Active Monitoring (purple) ───────────────────────────────
       {
         'id': 1, 'title': 'Etna Lava Flow',
         'description': 'Active lava effusion on the south-eastern flank of Mount Etna, Sicily.',
@@ -151,7 +150,6 @@ class MockSeed {
         'lat': '38.30', 'lng': '142.37',
       },
 
-      // ── GROUP 2 – Historical Records (cyan) ────────────────────────────────
       {
         'id': 11, 'title': 'Sumatra Megathrust Record',
         'description': 'Archival study of the 2004 Indian Ocean megathrust and resulting tsunami run-up data.',

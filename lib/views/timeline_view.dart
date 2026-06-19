@@ -188,9 +188,9 @@ class TimelineView extends StatelessWidget {
                       Divider(height: 1, color: Colors.grey.shade300),
                   itemBuilder: (context, index) {
                     final category = mainController.categories[index];
-    
+
                     return TimelineLane(
-                      key: ValueKey(category),
+                      key: ValueKey(category.id),
                       controller: mainController,
                       category: category,
                       minTimelineWidth: minTimelineWidth,
