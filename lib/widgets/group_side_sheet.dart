@@ -1,25 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/group.dart';
 import '../models/user.dart';
+import '../utilities/app_colors.dart';
+import 'side_sheet/side_sheet.dart';
 
 const _kSheetWidth = 320.0;
-
-// Number of colour choices shown in the picker at once.
 const _kSwatchCount = 6;
-
-/// Generates an effectively unlimited stream of visually distinct colours.
-/// Hue is stepped by the golden angle so successive colours stay far apart;
-/// fixed saturation/value keep every colour vivid and never white.
 Color _paletteColor(int index) {
   final hue = (index * 137.508) % 360.0;
   return HSVColor.fromAHSV(1, hue, 0.65, 0.85).toColor();
 }
 
-/// Groups may not use white, black, or red. The palette never yields white or
-/// black (fixed saturation/value), so in practice this rejects red hues.
 bool _isAllowedColor(Color c) {
   final hsv = HSVColor.fromColor(c);
   final isBlack = hsv.value < 0.15;
@@ -28,7 +21,6 @@ bool _isAllowedColor(Color c) {
   return !(isBlack || isWhite || isRed);
 }
 
-/// First allowed palette colour whose ARGB value isn't already [used].
 Color _firstAvailableColor(Set<int> used) {
   for (var i = 0; i < 1000; i++) {
     final c = _paletteColor(i);
@@ -37,8 +29,6 @@ Color _firstAvailableColor(Set<int> used) {
   return _paletteColor(0);
 }
 
-/// The currently [selected] colour followed by unused, allowed palette colours,
-/// so a colour claimed by another group (or a banned one) is never offered.
 List<Color> _availableSwatches(Set<int> used, Color selected) {
   final result = <Color>[selected];
   final selectedValue = selected.toARGB32();
@@ -53,20 +43,7 @@ List<Color> _availableSwatches(Set<int> used, Color selected) {
 }
 
 void showGroupSideSheet(BuildContext context) {
-  showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Close',
-    barrierColor: Colors.black26,
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, __, ___) => const _GroupSideSheet(),
-    transitionBuilder: (_, anim, __, child) => SlideTransition(
-      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-        CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      ),
-      child: child,
-    ),
-  );
+  showSideSheet(context, const _GroupSideSheet());
 }
 
 class _GroupSideSheet extends StatefulWidget {
@@ -157,109 +134,39 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Material(
-        color: Colors.white,
-        child: SizedBox(
-          width: _kSheetWidth,
-          child: SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _SheetHeader(
-                  mode: _mode,
-                  onBack: _backToList,
-                  onClose: () => Navigator.of(context).pop(),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: _mode == _SheetMode.list
-                      ? _GroupList(
-                          onEdit: _openEdit,
-                          onNew: _openCreate,
-                        )
-                      : _GroupForm(
-                          nameController: _nameController,
-                          nameError: _nameError,
-                          onNameChanged: () {
-                            if (_nameError != null) {
-                              setState(() => _nameError = null);
-                            }
-                          },
-                          editingGroupId: _editingGroup?.id,
-                          selectedColor: _selectedColor,
-                          onColorChanged: (c) =>
-                              setState(() => _selectedColor = c),
-                          selectedUserIds: _selectedUserIds,
-                          onToggleUser: _toggleUser,
-                          onSave: _save,
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return SideSheetScaffold(
+      width: _kSheetWidth,
+      header: SheetHeader(
+        title: switch (_mode) {
+          _SheetMode.list => 'Manage Groups',
+          _SheetMode.create => 'New Group',
+          _SheetMode.edit => 'Edit Group',
+        },
+        icon: _mode == _SheetMode.list ? Icons.group_outlined : null,
+        onBack: _mode == _SheetMode.list ? null : _backToList,
+        onClose: () => Navigator.of(context).pop(),
       ),
-    );
-  }
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({
-    required this.mode,
-    required this.onBack,
-    required this.onClose,
-  });
-
-  final _SheetMode mode;
-  final VoidCallback onBack;
-  final VoidCallback onClose;
-
-  String get _title => switch (mode) {
-        _SheetMode.list   => 'Manage Groups',
-        _SheetMode.create => 'New Group',
-        _SheetMode.edit   => 'Edit Group',
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          if (mode != _SheetMode.list)
-            GestureDetector(
-              onTap: onBack,
-              child: const Icon(Icons.arrow_back, size: 20, color: Color(0xFF475569)),
-            )
-          else
-            const Icon(Icons.group_outlined, size: 20, color: Color(0xFF8B5CF6)),
-          const SizedBox(width: 10),
-          Text(
-            _title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF1E293B),
+      child: _mode == _SheetMode.list
+          ? _GroupList(onEdit: _openEdit, onNew: _openCreate)
+          : _GroupForm(
+              nameController: _nameController,
+              nameError: _nameError,
+              onNameChanged: () {
+                if (_nameError != null) setState(() => _nameError = null);
+              },
+              editingGroupId: _editingGroup?.id,
+              selectedColor: _selectedColor,
+              onColorChanged: (c) => setState(() => _selectedColor = c),
+              selectedUserIds: _selectedUserIds,
+              onToggleUser: _toggleUser,
+              onSave: _save,
             ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: onClose,
-            child: const Icon(Icons.close, size: 20, color: Color(0xFF94A3B8)),
-          ),
-        ],
-      ),
     );
   }
 }
 
 class _GroupList extends StatelessWidget {
-  const _GroupList({
-    required this.onEdit,
-    required this.onNew,
-  });
+  const _GroupList({required this.onEdit, required this.onNew});
 
   final void Function(Group) onEdit;
   final VoidCallback onNew;
@@ -279,7 +186,8 @@ class _GroupList extends StatelessWidget {
                   ? const Center(
                       child: Text(
                         'No groups yet.',
-                        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+                        style:
+                            TextStyle(color: AppColors.sheetMuted, fontSize: 14),
                       ),
                     )
                   : ListView.separated(
@@ -299,22 +207,10 @@ class _GroupList extends StatelessWidget {
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: onNew,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('New Group'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B5CF6),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 0,
-                  ),
-                ),
+              child: SheetSubmitButton(
+                label: 'New Group',
+                icon: Icons.add,
+                onPressed: onNew,
               ),
             ),
           ],
@@ -325,10 +221,7 @@ class _GroupList extends StatelessWidget {
 }
 
 class _GroupTile extends StatelessWidget {
-  const _GroupTile({
-    required this.group,
-    required this.onEdit,
-  });
+  const _GroupTile({required this.group, required this.onEdit});
 
   final Group group;
   final VoidCallback onEdit;
@@ -342,10 +235,8 @@ class _GroupTile extends StatelessWidget {
           Container(
             width: 14,
             height: 14,
-            decoration: BoxDecoration(
-              color: group.color,
-              shape: BoxShape.circle,
-            ),
+            decoration:
+                BoxDecoration(color: group.color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -354,14 +245,14 @@ class _GroupTile extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: Color(0xFF334155),
+                color: AppColors.sheetText,
               ),
             ),
           ),
           IconButton(
             onPressed: onEdit,
             icon: const Icon(Icons.edit_outlined, size: 18),
-            color: const Color(0xFF64748B),
+            color: AppColors.sheetReadout,
             padding: const EdgeInsets.all(4),
             constraints: const BoxConstraints(),
             visualDensity: VisualDensity.compact,
@@ -371,7 +262,6 @@ class _GroupTile extends StatelessWidget {
     );
   }
 }
-
 class _GroupForm extends StatelessWidget {
   const _GroupForm({
     required this.nameController,
@@ -400,6 +290,8 @@ class _GroupForm extends StatelessWidget {
     final ctrl = context.watch<MainController>();
     final used = ctrl.usedColorValues(excludeId: editingGroupId);
     final swatches = _availableSwatches(used, selectedColor);
+    final available =
+        ctrl.users.where((u) => !selectedUserIds.contains(u.id)).toList();
     final selectedUsers =
         ctrl.users.where((u) => selectedUserIds.contains(u.id)).toList();
 
@@ -412,7 +304,7 @@ class _GroupForm extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _FieldLabel('Name'),
+                const SheetFieldLabel('Name'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: nameController,
@@ -420,25 +312,18 @@ class _GroupForm extends StatelessWidget {
                   maxLength: 15,
                   textCapitalization: TextCapitalization.words,
                   onChanged: (_) => onNameChanged(),
-                  decoration: InputDecoration(
-                    hintText: 'Group name',
-                    hintStyle: const TextStyle(color: Color(0xFFCBD5E1)),
-                    errorText: nameError,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    border: _border(const Color(0xFFE2E8F0)),
-                    enabledBorder: _border(const Color(0xFFE2E8F0)),
-                    focusedBorder: _border(const Color(0xFF8B5CF6), width: 1.5),
-                  ),
+                  decoration:
+                      sheetInputDecoration('Group name', errorText: nameError),
                 ),
                 const SizedBox(height: 24),
-                const _FieldLabel('Color'),
+                const SheetFieldLabel('Color'),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: swatches.map((color) {
-                    final selected = color.toARGB32() == selectedColor.toARGB32();
+                    final selected =
+                        color.toARGB32() == selectedColor.toARGB32();
                     return GestureDetector(
                       onTap: () => onColorChanged(color),
                       child: Container(
@@ -460,33 +345,40 @@ class _GroupForm extends StatelessWidget {
                   }).toList(),
                 ),
                 const SizedBox(height: 24),
-                _FieldLabel('Members (${selectedUserIds.length})'),
+                SheetFieldLabel('Members (${selectedUserIds.length})'),
                 const SizedBox(height: 8),
-                _UserSearchField(
-                  selectedUserIds: selectedUserIds,
-                  onAdd: onToggleUser,
+                SearchableDropdown<User>(
+                  refreshKey: Object.hashAll(selectedUserIds),
+                  hintText:
+                      available.isEmpty ? 'All users added' : 'Search users…',
+                  enabled: available.isNotEmpty,
+                  maxWidth: _kSheetWidth - 40,
+                  optionsBuilder: (query) {
+                    final lower = query.toLowerCase();
+                    return available.where(
+                      (u) => lower.isEmpty || u.name.toLowerCase().contains(lower),
+                    );
+                  },
+                  displayStringForOption: (u) => u.name,
+                  onSelected: (u) => onToggleUser(u.id),
+                  optionBuilder: (context, u) => Text(
+                    u.name,
+                    style:
+                        const TextStyle(fontSize: 14, color: AppColors.sheetText),
+                  ),
                 ),
                 if (selectedUsers.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: selectedUsers
-                        .map((u) => Chip(
-                              label: Text(u.name),
-                              labelStyle: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF334155),
-                              ),
-                              backgroundColor: const Color(0xFFF1F5F9),
-                              side: BorderSide.none,
-                              onDeleted: () => onToggleUser(u.id),
-                              deleteIconColor: const Color(0xFF94A3B8),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                            ))
-                        .toList(),
+                    children: [
+                      for (final u in selectedUsers)
+                        SheetChip(
+                          label: u.name,
+                          onDeleted: () => onToggleUser(u.id),
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -497,160 +389,9 @@ class _GroupForm extends StatelessWidget {
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.all(20),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onSave,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8B5CF6),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                'Save',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
+          child: SheetSubmitButton(label: 'Save', onPressed: onSave),
         ),
       ],
     );
   }
-
-  OutlineInputBorder _border(Color color, {double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: color, width: width),
-      );
-}
-
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        color: Color(0xFF475569),
-      ),
-    );
-  }
-}
-
-class _UserSearchField extends StatefulWidget {
-  const _UserSearchField({
-    required this.selectedUserIds,
-    required this.onAdd,
-  });
-
-  final Set<int> selectedUserIds;
-  final void Function(int) onAdd;
-
-  @override
-  State<_UserSearchField> createState() => _UserSearchFieldState();
-}
-
-class _UserSearchFieldState extends State<_UserSearchField> {
-  TextEditingController? _fieldController;
-
-  @override
-  Widget build(BuildContext context) {
-    final users = context.watch<MainController>().users;
-    final available =
-        users.where((u) => !widget.selectedUserIds.contains(u.id)).toList();
-
-    return Autocomplete<User>(
-      // Autocomplete only re-runs optionsBuilder when the field text changes,
-      // so without this key the dropdown's list would go stale after a member
-      // is added or removed. Re-keying on the current selection forces a
-      // refresh so just-removed users reappear and added ones drop out.
-      key: ValueKey(Object.hashAll(widget.selectedUserIds)),
-      optionsBuilder: (value) {
-        final query = value.text.trim().toLowerCase();
-        return available.where(
-          (u) => query.isEmpty || u.name.toLowerCase().contains(query),
-        );
-      },
-      displayStringForOption: (u) => u.name,
-      onSelected: (u) {
-        widget.onAdd(u.id);
-        _fieldController?.clear();
-        FocusManager.instance.primaryFocus?.unfocus();
-      },
-      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-        _fieldController = controller;
-        return TextField(
-          controller: controller,
-          focusNode: focusNode,
-          decoration: InputDecoration(
-            hintText: available.isEmpty
-                ? 'All users added'
-                : 'Search users…',
-            hintStyle: const TextStyle(color: Color(0xFFCBD5E1)),
-            prefixIcon: const Icon(Icons.search,
-                size: 18, color: Color(0xFF94A3B8)),
-            enabled: available.isNotEmpty,
-            isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            border: _border(const Color(0xFFE2E8F0)),
-            enabledBorder: _border(const Color(0xFFE2E8F0)),
-            focusedBorder: _border(const Color(0xFF8B5CF6), width: 1.5),
-          ),
-        );
-      },
-      optionsViewBuilder: (context, onSelected, options) {
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(8),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxHeight: 200,
-                maxWidth: _kSheetWidth - 40,
-              ),
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: options.length,
-                itemBuilder: (context, i) {
-                  final user = options.elementAt(i);
-                  return InkWell(
-                    onTap: () => onSelected(user),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      child: Text(
-                        user.name,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF334155),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  OutlineInputBorder _border(Color color, {double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: color, width: width),
-      );
 }
