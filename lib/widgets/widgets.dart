@@ -1,4 +1,5 @@
 export 'advanced_map_marker.dart';
+export 'event_details_panel.dart';
 export 'event_side_sheet.dart';
 export 'event_timeline_bar.dart';
 export 'group_side_sheet.dart';

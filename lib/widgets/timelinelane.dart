@@ -323,6 +323,7 @@ class EventWidget extends StatelessWidget {
           controller.zoomToLocation(
             LatLng(double.parse(event!.lat), double.parse(event!.lng)),
           ),
+          controller.openEventDetails(event!),
         },
         customBorder: const CircleBorder(),
         child: Container(
@@ -344,6 +345,7 @@ class EventWidget extends StatelessWidget {
         controller.zoomToLocation(
           LatLng(double.parse(event!.lat), double.parse(event!.lng)),
         ),
+        controller.openEventDetails(event!),
       },
       child: Container(
         height: 50,

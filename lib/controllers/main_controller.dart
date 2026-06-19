@@ -85,6 +85,62 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // The event whose details panel is open over the map, plus whether its
+  // delete has been armed (button reads "Recover Event"). An armed delete is
+  // only committed when the user dismisses the panel by tapping outside it.
+  Event? detailsEvent;
+  bool deleteArmed = false;
+
+  void openEventDetails(Event event) {
+    detailsEvent = event;
+    deleteArmed = false;
+    notifyListeners();
+  }
+
+  void closeEventDetails() {
+    detailsEvent = null;
+    deleteArmed = false;
+    notifyListeners();
+  }
+
+  void toggleDeleteArmed() {
+    deleteArmed = !deleteArmed;
+    notifyListeners();
+  }
+
+  /// Handles a tap outside the open details panel: an armed delete commits and
+  /// removes the event, otherwise the panel simply closes.
+  Future<void> dismissEventDetails() async {
+    final event = detailsEvent;
+    final commitDelete = deleteArmed && event != null;
+    detailsEvent = null;
+    deleteArmed = false;
+    notifyListeners();
+    if (commitDelete) await deleteEvent(event);
+  }
+
+  Future<void> deleteEvent(Event event) async {
+    await _eventRepo.delete(event.id);
+    _events = _events.where((e) => e.id != event.id).toList();
+    if (highlightedEvent?.id == event.id) highlightedEvent = null;
+    selectedEvents = selectedEvents.where((e) => e.id != event.id).toList();
+    notifyListeners();
+  }
+
+  Category? getCategoryForEvent(Event event) {
+    for (final category in _categories) {
+      if (category.id == event.categoryId) return category;
+    }
+    return null;
+  }
+
+  User? getCreatorForEvent(Event event) {
+    for (final user in _users) {
+      if (user.id == event.createdById) return user;
+    }
+    return null;
+  }
+
   List<Event> selectedEvents = [];
 
   void toggleSelectedEvents(Event event) {

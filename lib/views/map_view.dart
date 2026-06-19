@@ -1,14 +1,13 @@
 import 'dart:math' show log;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../widgets/advanced_map_marker.dart';
+import '../widgets/event_details_panel.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
@@ -180,6 +179,31 @@ class _MapViewState extends State<MapView> {
                       ],
                     ),
                   ),
+                  Consumer<MainController>(
+                    builder: (context, ctrl, _) {
+                      final event = ctrl.detailsEvent;
+                      if (event == null) return const SizedBox.shrink();
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onTap: ctrl.dismissEventDetails,
+                            ),
+                          ),
+                          Positioned(
+                            top: 16,
+                            right: 16,
+                            bottom: 16,
+                            child: Align(
+                              alignment: Alignment.topRight,
+                              child: EventDetailsPanel(event: event),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               );
             },
@@ -230,6 +254,7 @@ class _MapViewState extends State<MapView> {
           onTap: () => {
             controller.zoomToLocation(point),
             controller.markHighlightedEvent(event),
+            controller.openEventDetails(event),
           },
         ),
       );
@@ -250,6 +275,7 @@ class _MapViewState extends State<MapView> {
         onTap: () => {
           controller.zoomToLocation(point),
           controller.markHighlightedEvent(event),
+          controller.openEventDetails(event),
         },
       ),
     );
