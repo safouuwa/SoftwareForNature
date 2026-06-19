@@ -317,7 +317,7 @@ class EventWidget extends StatelessWidget {
 
     if (isInstant) {
       return InkWell(
-        onTap: () => controller.toggleTimelineSelection(event!),
+        onTap: () => controller.toggleEventSelection(event!),
         customBorder: const CircleBorder(),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
@@ -333,7 +333,7 @@ class EventWidget extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: () => controller.toggleTimelineSelection(event!),
+      onTap: () => controller.toggleEventSelection(event!),
       child: Container(
         height: 50,
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),

@@ -251,11 +251,8 @@ class _MapViewState extends State<MapView> {
           currentIndex: controller.currentIndexForLocation(point.toString()),
           totalEvents: controller.eventsForLocation(point).length,
           onNavigate: (dir) => controller.navigateMarker(point, dir),
-          onTap: () => {
-            controller.zoomToLocation(point),
-            controller.markHighlightedEvent(event),
-            controller.openEventDetails(event),
-          },
+          onTap: () =>
+              controller.toggleEventSelection(event, revealInTimeline: true),
         ),
       );
     }
@@ -272,11 +269,8 @@ class _MapViewState extends State<MapView> {
         rangeStart: controller.baseTimeView.start,
         rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
-        onTap: () => {
-          controller.zoomToLocation(point),
-          controller.markHighlightedEvent(event),
-          controller.openEventDetails(event),
-        },
+        onTap: () =>
+            controller.toggleEventSelection(event, revealInTimeline: true),
       ),
     );
   }

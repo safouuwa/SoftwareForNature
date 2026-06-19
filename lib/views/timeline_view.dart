@@ -5,14 +5,54 @@ import 'package:softwarefornature/controllers/controllers.dart';
 import '../widgets/widgets.dart';
 import 'package:softwarefornature/utilities/utilities.dart';
 
-class TimelineView extends StatelessWidget {
+class TimelineView extends StatefulWidget {
   const TimelineView({super.key, required this.mainController});
 
   final MainController mainController;
 
   @override
+  State<TimelineView> createState() => _TimelineViewState();
+}
+
+class _TimelineViewState extends State<TimelineView> {
+  final ScrollController _verticalController = ScrollController();
+
+  // One key per category lane so a selection can be scrolled into view.
+  final Map<int, GlobalKey> _laneKeys = {};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.mainController.timelineRevealTick.addListener(_revealSelection);
+  }
+
+  @override
+  void dispose() {
+    widget.mainController.timelineRevealTick.removeListener(_revealSelection);
+    _verticalController.dispose();
+    super.dispose();
+  }
+
+  // Scrolls the highlighted event's lane into view (used when a map pin is
+  // tapped so the user can see where the event sits on the timeline).
+  void _revealSelection() {
+    final event = widget.mainController.highlightedEvent;
+    if (event == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _laneKeys[event.categoryId]?.currentContext;
+      if (context == null) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final verticalController = ScrollController();
+    final mainController = widget.mainController;
     const minTimelineWidth = 1200.0;
     const eventHeight = 50.0;
     const minimapHeight = 80.0;
@@ -113,7 +153,7 @@ class TimelineView extends StatelessWidget {
                     child: TimelineMinimap(
                       controller: mainController,
                       height: minimapHeight,
-                      verticalController: verticalController,
+                      verticalController: _verticalController,
                     ),
                   ),
                 ],
@@ -131,7 +171,7 @@ class TimelineView extends StatelessWidget {
                 );
                 final availableWidth = math.max(0.0, timelineWidth - 24);
                 final segmentWidth = availableWidth / ticks.length;
-    
+
                 return SizedBox(
                   height: 26,
                   child: Row(
@@ -176,13 +216,13 @@ class TimelineView extends StatelessWidget {
                 );
               },
             ),
-    
+
             Expanded(
               child: Scrollbar(
-                controller: verticalController,
+                controller: _verticalController,
                 thumbVisibility: true,
                 child: ListView.separated(
-                  controller: verticalController,
+                  controller: _verticalController,
                   itemCount: mainController.categories.length,
                   separatorBuilder: (context, index) =>
                       Divider(height: 1, color: Colors.grey.shade300),
@@ -190,7 +230,7 @@ class TimelineView extends StatelessWidget {
                     final category = mainController.categories[index];
 
                     return TimelineLane(
-                      key: ValueKey(category.id),
+                      key: _laneKeys.putIfAbsent(category.id, GlobalKey.new),
                       controller: mainController,
                       category: category,
                       minTimelineWidth: minTimelineWidth,
@@ -207,4 +247,3 @@ class TimelineView extends StatelessWidget {
     );
   }
 }
-

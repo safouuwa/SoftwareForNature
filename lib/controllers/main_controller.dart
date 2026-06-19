@@ -19,8 +19,6 @@ class MainController extends ChangeNotifier {
     this._groupRepo,
     this._userRepo,
   ) {
-    // Seed data is centred on "now", so open on today rather than a fixed
-    // historical window — otherwise the timeline would start empty.
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     baseTimeView = DateTimeRange(
@@ -39,8 +37,6 @@ class MainController extends ChangeNotifier {
 
   List<Event> _events = [];
   List<Event> get events => _events;
-
-  // Display order is mutable (see [shiftToTop]); reset restores DB order.
   List<Category> _categories = [];
   List<Category> get categories => _categories;
 
@@ -85,10 +81,9 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles selection of a timeline event. The first tap highlights it, flies
-  /// to its location and opens its details. Tapping the same event again clears
-  /// the highlight, closes the panel and returns the map to its starting view.
-  void toggleTimelineSelection(Event event) {
+  final ValueNotifier<int> timelineRevealTick = ValueNotifier(0);
+
+  void toggleEventSelection(Event event, {bool revealInTimeline = false}) {
     if (highlightedEvent?.id == event.id) {
       highlightedEvent = null;
       detailsEvent = null;
@@ -100,30 +95,26 @@ class MainController extends ChangeNotifier {
       detailsEvent = event;
       deleteArmed = false;
       zoomToLocation(LatLng(double.parse(event.lat), double.parse(event.lng)));
+      if (revealInTimeline) {
+        collapsedCategories.remove(event.categoryId);
+        timelineRevealTick.value++;
+      }
       notifyListeners();
     }
   }
 
-  /// Returns the map to the view it opens with.
   void resetMapView() {
     flutterMapController.move(const LatLng(50.0, 65.0), 2.3);
   }
 
-  // The event whose details panel is open over the map, plus whether its
-  // delete has been armed (button reads "Recover Event"). An armed delete is
-  // only committed when the user dismisses the panel by tapping outside it.
   Event? detailsEvent;
   bool deleteArmed = false;
-
-  void openEventDetails(Event event) {
-    detailsEvent = event;
-    deleteArmed = false;
-    notifyListeners();
-  }
 
   void closeEventDetails() {
     detailsEvent = null;
     deleteArmed = false;
+    highlightedEvent = null;
+    resetMapView();
     notifyListeners();
   }
 
@@ -132,14 +123,11 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Handles a tap outside the open details panel: an armed delete commits and
-  /// removes the event, otherwise the panel simply closes.
+
   Future<void> dismissEventDetails() async {
     final event = detailsEvent;
     final commitDelete = deleteArmed && event != null;
-    detailsEvent = null;
-    deleteArmed = false;
-    notifyListeners();
+    closeEventDetails();
     if (commitDelete) await deleteEvent(event);
   }
 
