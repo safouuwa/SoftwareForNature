@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 import '../models/models.dart';
@@ -318,13 +317,7 @@ class EventWidget extends StatelessWidget {
 
     if (isInstant) {
       return InkWell(
-        onTap: () => {
-          controller.markHighlightedEvent(event!),
-          controller.zoomToLocation(
-            LatLng(double.parse(event!.lat), double.parse(event!.lng)),
-          ),
-          controller.openEventDetails(event!),
-        },
+        onTap: () => controller.toggleTimelineSelection(event!),
         customBorder: const CircleBorder(),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
@@ -340,13 +333,7 @@ class EventWidget extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: () => {
-        controller.markHighlightedEvent(event!),
-        controller.zoomToLocation(
-          LatLng(double.parse(event!.lat), double.parse(event!.lng)),
-        ),
-        controller.openEventDetails(event!),
-      },
+      onTap: () => controller.toggleTimelineSelection(event!),
       child: Container(
         height: 50,
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),

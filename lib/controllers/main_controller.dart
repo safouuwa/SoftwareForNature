@@ -85,6 +85,30 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Toggles selection of a timeline event. The first tap highlights it, flies
+  /// to its location and opens its details. Tapping the same event again clears
+  /// the highlight, closes the panel and returns the map to its starting view.
+  void toggleTimelineSelection(Event event) {
+    if (highlightedEvent?.id == event.id) {
+      highlightedEvent = null;
+      detailsEvent = null;
+      deleteArmed = false;
+      resetMapView();
+      notifyListeners();
+    } else {
+      highlightedEvent = event;
+      detailsEvent = event;
+      deleteArmed = false;
+      zoomToLocation(LatLng(double.parse(event.lat), double.parse(event.lng)));
+      notifyListeners();
+    }
+  }
+
+  /// Returns the map to the view it opens with.
+  void resetMapView() {
+    flutterMapController.move(const LatLng(50.0, 65.0), 2.3);
+  }
+
   // The event whose details panel is open over the map, plus whether its
   // delete has been armed (button reads "Recover Event"). An armed delete is
   // only committed when the user dismisses the panel by tapping outside it.
