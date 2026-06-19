@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/views/views.dart';
 
@@ -36,6 +37,7 @@ class TopBarView extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (_) => ReportView(
                         controller: mainController,
+                        reportController: context.watch<ReportController>(),
                       ),
                     ),
                   );

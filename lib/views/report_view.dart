@@ -20,12 +20,14 @@ class ReportView extends StatefulWidget {
   const ReportView({
     super.key,
     required this.controller,
+    required this.reportController,
     this.initialSelectedIds,
     this.sections,
     this.onReturn,
   });
 
   final MainController controller;
+  final ReportController reportController;
   final Set<String>? initialSelectedIds;
 
   final List<ReportSection>? sections;
@@ -39,7 +41,6 @@ class ReportView extends StatefulWidget {
 class _ReportViewState extends State<ReportView> {
   static const List<String> _exportFormats = ['.PDF', '.DOCS'];
   String _selectedFormat = '.PDF';
-
   int _pageIndex = 0;
 
   List<ReportSection> get _sections =>
@@ -49,15 +50,8 @@ class _ReportViewState extends State<ReportView> {
   int get _pageCount => _sections.length + 1;
 
   String get _reportTitle {
-    final range = widget.controller.currentTimeView;
+    final range = widget.controller.baseTimeView;
     return "${_formatDate(range.start)} - ${_formatDate(range.end)}";
-  }
-
-  late Set<String> _selectedIds;
-  @override
-  void initState() {
-    super.initState();
-    _selectedIds = widget.initialSelectedIds ?? baseReportCriterionIds;
   }
 
   @override
@@ -77,10 +71,6 @@ class _ReportViewState extends State<ReportView> {
       ),
     );
   }
-
-  // -------------------------------------------------------------------------
-  // Layouts
-  // -------------------------------------------------------------------------
 
   Widget _buildWideLayout() {
     return Column(
@@ -136,10 +126,7 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Top bar (Return button + vertical scroll affordance)
-  // -------------------------------------------------------------------------
-
+  // topbar
   Widget _buildTopBar() {
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -176,9 +163,7 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Table of contents (left panel)
-  // -------------------------------------------------------------------------
+  // report content
 
   Widget _buildTableOfContents() {
     return Container(
@@ -228,11 +213,12 @@ class _ReportViewState extends State<ReportView> {
   Future<void> _editReportContent() async {
     final chosenIds = await ReportTemplateSheet.show(
       context,
-      selectedIds: _selectedIds,
+      selectedIds: widget.reportController.selectedIds,
+      allReportCriteria: widget.reportController.allReportCriteria
     );
     if (chosenIds == null) return;
     setState(() {
-      _selectedIds = chosenIds;
+      widget.reportController.selectedIds = chosenIds;
       // Keep the current page within range if the report got shorter.
       if (_pageIndex >= _pageCount) {
         _pageIndex = (_pageCount - 1).clamp(0, _pageCount - 1);
@@ -240,9 +226,7 @@ class _ReportViewState extends State<ReportView> {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // Document area (center) — read-only preview, paginated
-  // -------------------------------------------------------------------------
+  // document a4
 
   Widget _buildDocumentArea() {
     return Padding(
@@ -303,13 +287,11 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Events panel (top-right)
-  // -------------------------------------------------------------------------
+  // event panel
 
   Widget _buildEventsPanel() {
     final count = widget.controller.currentEventsInView().length;
-    final range = widget.controller.currentTimeView;
+    final range = widget.controller.baseTimeView;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -354,10 +336,7 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Export panel (bottom-right)
-  // -------------------------------------------------------------------------
-
+  // download panel
   Widget _buildExportPanel() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -438,7 +417,7 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  //footer=
+  //footer
 
   Widget _buildPageFooter() {
     return Container(
@@ -479,18 +458,12 @@ class _ReportViewState extends State<ReportView> {
 
   List<ReportSection> _placeholderSections() {
     //later retrieved from controller
-    const titles = [
-      'Frequency of events per location',
-      'Frequency of events per category',
-      'Activity over time',
-      'Average duration per category',
-      'Events per group',
-    ];
+    var titles = widget.reportController.chosenCriteria();
     return [
       for (var i = 0; i < titles.length; i++)
         ReportSection(
           id: 'placeholder_$i',
-          title: titles[i],
+          title: titles[i].title,
           builder: (context) => Center(
             child: Container(
               alignment: Alignment.center,

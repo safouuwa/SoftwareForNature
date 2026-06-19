@@ -15,8 +15,9 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: ChangeNotifierProvider(
-        create: (_) => MainController(),
+      home: MultiProvider(
+        providers: [ChangeNotifierProvider(create: (_) => MainController()),
+        ChangeNotifierProvider(create: (_) => ReportController())],
         child: const Scaffold(
           body: MainView(),)));
   }

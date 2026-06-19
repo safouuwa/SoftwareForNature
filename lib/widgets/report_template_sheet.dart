@@ -2,18 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'report_criteria.dart';
+import 'report_charts.dart';
 
 // template editor
 class ReportTemplateSheet extends StatefulWidget {
-  const ReportTemplateSheet({super.key, required this.selectedIds});
+  const ReportTemplateSheet({super.key, required this.selectedIds, required this.allReportCriteria});
 
   // should come from controller soon
   final Set<String> selectedIds;
+  final List<ReportCriterion> allReportCriteria;
 
   static Future<Set<String>?> show(
     BuildContext context, {
     required Set<String> selectedIds,
+    required List<ReportCriterion> allReportCriteria
   }) {
     return showGeneralDialog<Set<String>>(
       context: context,
@@ -24,7 +26,7 @@ class ReportTemplateSheet extends StatefulWidget {
       pageBuilder: (context, animation, secondaryAnimation) {
         return Align(
           alignment: Alignment.centerRight,
-          child: ReportTemplateSheet(selectedIds: selectedIds),
+          child: ReportTemplateSheet(selectedIds: selectedIds, allReportCriteria: allReportCriteria),
         );
       },
     );
@@ -42,7 +44,7 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
   void initState() {
     super.initState();
     _slots = [
-      for (final criterion in allReportCriteria)
+      for (final criterion in widget.allReportCriteria)
         if (widget.selectedIds.contains(criterion.id)) criterion.id,
     ];
     if (_slots.isEmpty) _slots = <String?>[null];
@@ -50,7 +52,7 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
 
   Set<String> get _chosenIds => _slots.whereType<String>().toSet();
 
-  bool get _hasUnusedCriteria => _chosenIds.length < allReportCriteria.length;
+  bool get _hasUnusedCriteria => _chosenIds.length < widget.allReportCriteria.length;
 
   List<ReportCriterion> _availableFor(int slotIndex) {
     final takenElsewhere = <String>{
@@ -58,7 +60,7 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
         if (i != slotIndex && _slots[i] != null) _slots[i]!,
     };
     return [
-      for (final criterion in allReportCriteria)
+      for (final criterion in widget.allReportCriteria)
         if (!takenElsewhere.contains(criterion.id)) criterion,
     ];
   }
