@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/repositories/category_repository.dart';
+import '../domain/repositories/comment_repository.dart';
 import '../domain/repositories/event_repository.dart';
 import '../domain/repositories/group_repository.dart';
 import '../domain/repositories/tag_repository.dart';
@@ -18,6 +19,7 @@ class MainController extends ChangeNotifier {
     this._tagRepo,
     this._groupRepo,
     this._userRepo,
+    this._commentRepo,
   ) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -34,6 +36,10 @@ class MainController extends ChangeNotifier {
   final TagRepository _tagRepo;
   final GroupRepository _groupRepo;
   final UserRepository _userRepo;
+  final CommentRepository _commentRepo;
+
+  // TODO: replace with the signed-in user once auth exists.
+  static const int currentUserId = 1;
 
   List<Event> _events = [];
   List<Event> get events => _events;
@@ -146,12 +152,26 @@ class MainController extends ChangeNotifier {
     return null;
   }
 
-  User? getCreatorForEvent(Event event) {
+  User? getCreatorForEvent(Event event) => userById(event.createdById);
+
+  User? userById(int id) {
     for (final user in _users) {
-      if (user.id == event.createdById) return user;
+      if (user.id == id) return user;
     }
     return null;
   }
+
+  /// Comments on [eventId], oldest first.
+  Future<List<Comment>> commentsForEvent(int eventId) =>
+      _commentRepo.getForEvent(eventId);
+
+  /// Adds [text] as a comment on [eventId] authored by the current user.
+  Future<Comment> addComment(int eventId, String text) =>
+      _commentRepo.add(
+        eventId: eventId,
+        authorId: currentUserId,
+        text: text.trim(),
+      );
 
   List<Event> selectedEvents = [];
 
@@ -427,6 +447,27 @@ class MainController extends ChangeNotifier {
     _events = [..._events, created];
     notifyListeners();
   }
+
+  /// Updates an existing event, resolving [newTagNames] like [createEvent].
+  Future<void> updateEvent(
+    Event event, {
+    List<int> tagIds = const [],
+    List<String> newTagNames = const [],
+  }) async {
+    final resolved = <int>{...tagIds};
+    for (final name in newTagNames) {
+      resolved.add(await _ensureTag(name));
+    }
+    await _eventRepo.update(event, tagIds: resolved.toList());
+    _events = _events.map((e) => e.id == event.id ? event : e).toList();
+    if (highlightedEvent?.id == event.id) highlightedEvent = event;
+    if (detailsEvent?.id == event.id) detailsEvent = event;
+    notifyListeners();
+  }
+
+  /// Tag ids currently linked to [eventId].
+  Future<List<int>> tagIdsForEvent(int eventId) =>
+      _eventRepo.getTagIds(eventId);
 
   /// Returns the id of the tag named [name], creating it if it doesn't exist.
   Future<int> _ensureTag(String name) async {

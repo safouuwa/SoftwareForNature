@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 import 'data/repositories/category_repository_impl.dart';
+import 'data/repositories/comment_repository_impl.dart';
 import 'data/repositories/event_repository_impl.dart';
 import 'data/repositories/group_repository_impl.dart';
 import 'data/repositories/tag_repository_impl.dart';
@@ -28,6 +29,7 @@ class MainApp extends StatelessWidget {
         TagRepositoryImpl(),
         GroupRepositoryImpl(),
         UserRepositoryImpl(),
+        CommentRepositoryImpl(),
       ),
       child: const MaterialApp(
         debugShowCheckedModeBanner: false,

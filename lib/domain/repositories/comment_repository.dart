@@ -1,0 +1,12 @@
+import '../../models/comment.dart';
+
+abstract interface class CommentRepository {
+  /// Comments on [eventId], oldest first.
+  Future<List<Comment>> getForEvent(int eventId);
+
+  Future<Comment> add({
+    required int eventId,
+    required int authorId,
+    required String text,
+  });
+}

@@ -22,6 +22,38 @@ class EventRepositoryImpl implements EventRepository {
   }
 
   @override
+  Future<void> update(Event event, {List<int> tagIds = const []}) async {
+    final db = await DatabaseHelper.instance.database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'events',
+        event.toMap(),
+        where: 'id = ?',
+        whereArgs: [event.id],
+      );
+      // Replace the tag links wholesale — simpler than diffing the set.
+      await txn.delete('event_tags', where: 'event_id = ?', whereArgs: [event.id]);
+      for (final tagId in tagIds) {
+        await txn.insert(
+          'event_tags',
+          EventTag(id: 0, eventId: event.id, tagId: tagId).toMap(),
+        );
+      }
+    });
+  }
+
+  @override
+  Future<List<int>> getTagIds(int eventId) async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'event_tags',
+      where: 'event_id = ?',
+      whereArgs: [eventId],
+    );
+    return rows.map(EventTag.fromMap).map((t) => t.tagId).toList();
+  }
+
+  @override
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
     // Clear the rows that reference this event before removing it, otherwise

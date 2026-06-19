@@ -14,8 +14,10 @@ const _kSheetWidth = 380.0;
 // TODO: replace with the signed-in user once auth exists.
 const _kPlaceholderCreatorId = 1;
 
-void showEventSideSheet(BuildContext context) {
-  showSideSheet(context, const _EventSideSheet());
+/// Opens the event side sheet. Pass [event] to edit it in place; omit it to
+/// create a new event.
+void showEventSideSheet(BuildContext context, {Event? event}) {
+  showSideSheet(context, _EventSideSheet(event: event));
 }
 
 String _fmtDateTime(DateTime d) {
@@ -24,26 +26,32 @@ String _fmtDateTime(DateTime d) {
 }
 
 class _EventSideSheet extends StatelessWidget {
-  const _EventSideSheet();
+  const _EventSideSheet({this.event});
+
+  final Event? event;
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = event != null;
     return SideSheetScaffold(
       width: _kSheetWidth,
       header: SheetHeader(
-        title: 'Create Event',
-        icon: Icons.add_location_alt_outlined,
+        title: isEditing ? 'Edit Event' : 'Create Event',
+        icon: isEditing
+            ? Icons.edit_location_alt_outlined
+            : Icons.add_location_alt_outlined,
         onClose: () => Navigator.of(context).pop(),
       ),
-      child: _EventForm(onDone: () => Navigator.of(context).pop()),
+      child: _EventForm(event: event, onDone: () => Navigator.of(context).pop()),
     );
   }
 }
 
 class _EventForm extends StatefulWidget {
-  const _EventForm({required this.onDone});
+  const _EventForm({required this.onDone, this.event});
 
   final VoidCallback onDone;
+  final Event? event;
 
   @override
   State<_EventForm> createState() => _EventFormState();
@@ -64,14 +72,37 @@ class _EventFormState extends State<_EventForm> {
   bool _submitted = false;
   bool _saving = false;
 
+  bool get _isEditing => widget.event != null;
+
   @override
   void initState() {
     super.initState();
     final ctrl = context.read<MainController>();
-    _categoryId = ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
-    _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
-    _start = DateTime.now();
-    _end = _start.add(const Duration(hours: 2));
+    final event = widget.event;
+    if (event != null) {
+      _titleController.text = event.title;
+      _descriptionController.text = event.description;
+      _categoryId = event.categoryId;
+      _groupId = event.groupId;
+      _start = event.startdate;
+      _end = event.enddate;
+      _location = LatLng(double.parse(event.lat), double.parse(event.lng));
+      _mediaPath = event.mediapath.isEmpty ? null : event.mediapath;
+      _loadTags(ctrl, event.id);
+    } else {
+      _categoryId = ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
+      _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
+      _start = DateTime.now();
+      _end = _start.add(const Duration(hours: 2));
+    }
+  }
+
+  Future<void> _loadTags(MainController ctrl, int eventId) async {
+    final ids = await ctrl.tagIdsForEvent(eventId);
+    if (!mounted) return;
+    setState(() => _selectedTagIds
+      ..clear()
+      ..addAll(ids));
   }
 
   @override
@@ -138,26 +169,36 @@ class _EventFormState extends State<_EventForm> {
       return;
     }
 
+    final original = widget.event;
     final event = Event(
-      id: 0,
+      id: original?.id ?? 0,
       title: title,
       description: _descriptionController.text.trim(),
       categoryId: _categoryId!,
       startdate: _start,
       enddate: _end,
       mediapath: _mediaPath ?? '',
-      createdById: _kPlaceholderCreatorId,
+      createdById: original?.createdById ?? _kPlaceholderCreatorId,
       groupId: _groupId!,
       lat: _location!.latitude.toStringAsFixed(5),
       lng: _location!.longitude.toStringAsFixed(5),
     );
 
     setState(() => _saving = true);
-    await context.read<MainController>().createEvent(
-          event,
-          tagIds: _selectedTagIds.toList(),
-          newTagNames: _newTagNames,
-        );
+    final ctrl = context.read<MainController>();
+    if (_isEditing) {
+      await ctrl.updateEvent(
+        event,
+        tagIds: _selectedTagIds.toList(),
+        newTagNames: _newTagNames,
+      );
+    } else {
+      await ctrl.createEvent(
+        event,
+        tagIds: _selectedTagIds.toList(),
+        newTagNames: _newTagNames,
+      );
+    }
     widget.onDone();
   }
 
@@ -288,7 +329,7 @@ class _EventFormState extends State<_EventForm> {
         Padding(
           padding: const EdgeInsets.all(20),
           child: SheetSubmitButton(
-            label: 'Create Event',
+            label: _isEditing ? 'Save Changes' : 'Create Event',
             busy: _saving,
             onPressed: _save,
           ),
