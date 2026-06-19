@@ -15,6 +15,7 @@ dependencies:
   sqflite: ^2.3.3
   sqflite_common_ffi: ^2.3.4
   path: ^1.9.0
+  fl_chart: ^1.2.0
 
 dev_dependencies:
   flutter_test:

@@ -6,3 +6,5 @@ export 'status_panel_widget.dart';
 export "timeselector.dart";
 export "minimap.dart";
 export "timelinelane.dart";
+export 'report_criteria.dart';
+export 'report_template_sheet.dart';

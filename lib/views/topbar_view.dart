@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
+import 'package:softwarefornature/views/views.dart';
 
 import '../widgets/widgets.dart';
 
@@ -24,6 +25,23 @@ class TopBarView extends StatelessWidget {
                   onChange: (anchor, preset, end) =>
                       applyPreset(mainController, anchor, preset, end),
                 ),
+              ),
+            ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(right: 12, top: 12),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ReportView(
+                        controller: mainController,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.description),
+                label: const Text('Generate report'),
               ),
             ),
           ],
