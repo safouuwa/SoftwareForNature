@@ -1,14 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-
-import 'report_charts.dart';
+import 'package:softwarefornature/controllers/controllers.dart';
 
 // template editor
 class ReportTemplateSheet extends StatefulWidget {
   const ReportTemplateSheet({super.key, required this.selectedIds, required this.allReportCriteria});
 
-  // should come from controller soon
   final Set<String> selectedIds;
   final List<ReportCriterion> allReportCriteria;
 

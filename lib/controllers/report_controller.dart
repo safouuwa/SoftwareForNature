@@ -393,3 +393,54 @@ class ReportController extends ChangeNotifier {
     );
   }
 }
+
+//criteria builder classes
+class ReportData {
+  ReportData({
+    required this.events,
+    required this.range,
+    required this.colorForEvent,
+  });
+
+  final List<Map<String, String>> events;
+  final DateTimeRange range;
+  final Color Function(Map<String, String> event) colorForEvent;
+
+
+  DateTime startDateOf(Map<String, String> event) =>
+      DateTime.parse(event['StartDate']!);
+
+
+  DateTime endDateOf(Map<String, String> event) =>
+      DateTime.parse(event['EndDate']!);
+
+
+  Duration durationOf(Map<String, String> event) =>
+      endDateOf(event).difference(startDateOf(event));
+
+
+  Map<String, List<Map<String, String>>> groupByKey(
+    String Function(Map<String, String> event) keyForEvent,
+  ) {
+    final groups = <String, List<Map<String, String>>>{};
+    for (final event in events) {
+      final key = keyForEvent(event);
+      groups.putIfAbsent(key, () => []).add(event);
+    }
+    return groups;
+  }
+}
+
+class ReportCriterion {
+  const ReportCriterion({
+    required this.id,
+    required this.title,
+    required this.includedByDefault,
+    required this.buildSection,
+  });
+
+  final String id;
+  final String title;
+  final bool includedByDefault;
+  final ReportSection Function(ReportData data) buildSection;
+}
