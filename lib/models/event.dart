@@ -30,6 +30,9 @@ class Event {
   /// minimap but stays in the database so it can be recovered.
   final bool isDeleted;
 
+  /// Whether an image is attached to this event.
+  bool get hasImage => mediapath.trim().isNotEmpty;
+
   factory Event.fromMap(Map<String, Object?> map) => Event(
         id:          map['id'] as int,
         title:       map['title'] as String,

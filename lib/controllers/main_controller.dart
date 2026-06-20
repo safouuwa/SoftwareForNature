@@ -67,22 +67,30 @@ class MainController extends ChangeNotifier {
   Future<void> _load() async {
     _loading = true;
     notifyListeners();
-    // All five reads are independent — run them concurrently.
-    final (events, categories, tags, groups, users) = await (
+    // All reads are independent — run them concurrently.
+    final (events, categories, tags, groups, users, commentCounts) = await (
       _eventRepo.getAll(),
       _categoryRepo.getAll(),
       _tagRepo.getAll(),
       _groupRepo.getAll(),
       _userRepo.getAll(),
+      _commentRepo.countByEvent(),
     ).wait;
     _events = events;
     _categories = categories;
     _tags = tags;
     _groups = groups;
     _users = users;
+    _commentCounts = commentCounts;
     _loading = false;
     notifyListeners();
   }
+
+  /// Comment count keyed by event id, kept in sync as comments are added so the
+  /// timeline can show a comment icon without a per-event async lookup.
+  Map<int, int> _commentCounts = {};
+
+  int commentCount(Event event) => _commentCounts[event.id] ?? 0;
 
   Event? highlightedEvent;
 
@@ -165,12 +173,16 @@ class MainController extends ChangeNotifier {
       _commentRepo.getForEvent(eventId);
 
   /// Adds [text] as a comment on [eventId] authored by the current user.
-  Future<Comment> addComment(int eventId, String text) =>
-      _commentRepo.add(
-        eventId: eventId,
-        authorId: currentUserId,
-        text: text.trim(),
-      );
+  Future<Comment> addComment(int eventId, String text) async {
+    final comment = await _commentRepo.add(
+      eventId: eventId,
+      authorId: currentUserId,
+      text: text.trim(),
+    );
+    _commentCounts[eventId] = (_commentCounts[eventId] ?? 0) + 1;
+    notifyListeners();
+    return comment;
+  }
 
   List<Event> selectedEvents = [];
 
@@ -185,6 +197,7 @@ class MainController extends ChangeNotifier {
 
   void resetTimelineSettings() {
     highlightedEvent = null;
+    detailsEvent = null;
     selectedEvents = [];
     currentTimeView = baseTimeView;
     _categories = [..._categories]..sort((a, b) => a.id.compareTo(b.id));

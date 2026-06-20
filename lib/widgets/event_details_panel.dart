@@ -132,12 +132,14 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            Expanded(
-              child: _EditButton(
-                onPressed: () => showEventSideSheet(context, event: event),
+            if (!event.isDeleted) ...[
+              Expanded(
+                child: _EditButton(
+                  onPressed: () => showEventSideSheet(context, event: event),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: _DeleteButton(
                 armed: event.isDeleted,

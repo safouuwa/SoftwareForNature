@@ -16,6 +16,17 @@ class CommentRepositoryImpl implements CommentRepository {
   }
 
   @override
+  Future<Map<int, int>> countByEvent() async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.rawQuery(
+      'SELECT event_id, COUNT(*) AS count FROM comments GROUP BY event_id',
+    );
+    return {
+      for (final row in rows) row['event_id'] as int: row['count'] as int,
+    };
+  }
+
+  @override
   Future<Comment> add({
     required int eventId,
     required int authorId,
