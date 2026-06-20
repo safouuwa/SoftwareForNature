@@ -40,8 +40,6 @@ class ReportView extends StatefulWidget {
 
 class _ReportViewState extends State<ReportView> {
   static const List<String> _exportFormats = ['.PDF', '.DOCS'];
-  String _selectedFormat = '.PDF';
-  int _pageIndex = 0;
 
   List<ReportSection> get _sections =>
       widget.sections ??
@@ -53,6 +51,8 @@ class _ReportViewState extends State<ReportView> {
   /// Total pages = title page + one page per section.
   int get _pageCount => _sections.length + 1;
 
+  int get _pageIndex => widget.reportController.pageIndex;
+
   String get _reportTitle {
     final range = widget.controller.baseTimeView;
     return "${_formatDate(range.start)} - ${_formatDate(range.end)}";
@@ -60,17 +60,20 @@ class _ReportViewState extends State<ReportView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFFFFF),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 900;
-            if (isWide) {
-              return _buildWideLayout();
-            }
-            return _buildNarrowLayout();
-          },
+    return ListenableBuilder(
+      listenable: widget.reportController,
+      builder: (context, _) => Scaffold(
+        backgroundColor: const Color(0xFFFFFFFF),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 900;
+              if (isWide) {
+                return _buildWideLayout();
+              }
+              return _buildNarrowLayout();
+            },
+          ),
         ),
       ),
     );
@@ -221,13 +224,15 @@ class _ReportViewState extends State<ReportView> {
       allReportCriteria: widget.reportController.allReportCriteria
     );
     if (chosenIds == null) return;
-    setState(() {
-      widget.reportController.selectedIds = chosenIds;
-      // Keep the current page within range if the report got shorter.
-      if (_pageIndex >= _pageCount) {
-        _pageIndex = (_pageCount - 1).clamp(0, _pageCount - 1);
-      }
-    });
+    widget.reportController.selectedIds = chosenIds;
+    // Keep the current page within range if the report got shorter.
+    final newPageCount = (widget.reportController.selectedIds.length + 1);
+    if (_pageIndex >= newPageCount) {
+      widget.reportController.setPageIndex(
+        (newPageCount - 1).clamp(0, newPageCount - 1),
+      );
+    }
+    widget.reportController.notify();
   }
 
   // document a4
@@ -386,14 +391,14 @@ class _ReportViewState extends State<ReportView> {
   }
 
   Widget _buildFormatButton(String format) {
-    final selected = _selectedFormat == format;
+    final selected = widget.reportController.selectedFormat == format;
     return Expanded(
       child: Material(
         color: selected ? Colors.blue : Colors.white,
         borderRadius: BorderRadius.circular(4),
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
-          onTap: () => setState(() => _selectedFormat = format),
+          onTap: () => widget.reportController.setSelectedFormat(format),
           child: Container(
             decoration: BoxDecoration(
               border: Border.all(color: Colors.black),
@@ -479,13 +484,13 @@ class _ReportViewState extends State<ReportView> {
 
     try {
       final pages = _buildExportPages();
-      final savedPath = _selectedFormat == '.PDF'
+      final savedPath = widget.reportController.selectedFormat == '.PDF'
           ? await ReportExporter.exportPdf(pages, fileName: fileName)
           : await ReportExporter.exportDocx(pages, fileName: fileName);
 
       navigator.pop(); // dismiss the spinner
       if (!mounted) return;
-      final ext = _selectedFormat == '.PDF' ? 'pdf' : 'docx';
+      final ext = widget.reportController.selectedFormat == '.PDF' ? 'pdf' : 'docx';
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -516,7 +521,7 @@ class _ReportViewState extends State<ReportView> {
             icon: const Icon(Icons.keyboard_arrow_left),
             tooltip: 'Previous page',
             onPressed: _pageIndex > 0
-                ? () => setState(() => _pageIndex--)
+                ? () => widget.reportController.setPageIndex(_pageIndex - 1)
                 : null,
           ),
           Text('Page ${_pageIndex + 1}/$_pageCount'),
@@ -524,7 +529,7 @@ class _ReportViewState extends State<ReportView> {
             icon: const Icon(Icons.keyboard_arrow_right),
             tooltip: 'Next page',
             onPressed: _pageIndex < _pageCount - 1
-                ? () => setState(() => _pageIndex++)
+                ? () => widget.reportController.setPageIndex(_pageIndex + 1)
                 : null,
           ),
         ],
@@ -538,5 +543,4 @@ class _ReportViewState extends State<ReportView> {
     final mm = d.month.toString().padLeft(2, '0');
     return '$dd-$mm-${d.year}';
   }
-
 }

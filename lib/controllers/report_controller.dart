@@ -11,7 +11,27 @@ class ReportController extends ChangeNotifier {
       if (selectedIds.length == 5) break;
     }
   }
+
+
   Set<String> selectedIds = {};
+
+  String selectedFormat = '.PDF';
+
+  int pageIndex = 0;
+
+  void setSelectedFormat(String format) {
+    if (selectedFormat == format) return;
+    selectedFormat = format;
+    notifyListeners();
+  }
+
+  void notify() => notifyListeners();
+
+  void setPageIndex(int index) {
+    if (pageIndex == index) return;
+    pageIndex = index;
+    notifyListeners();
+  }
 
   List<ReportCriterion> chosenCriteria(){
     List<ReportCriterion> x = [];
