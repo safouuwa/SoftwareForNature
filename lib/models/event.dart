@@ -38,4 +38,45 @@ class Event {
         lat:         map['lat'] as String,
         lng:         map['lng'] as String,
       );
+
+  /// Column map for insert/update (excludes the auto-increment id).
+  Map<String, Object?> toMap() => {
+        'title':         title,
+        'description':   description,
+        'category_id':   categoryId,
+        'startdate':     startdate.toIso8601String(),
+        'enddate':       enddate.toIso8601String(),
+        'mediapath':     mediapath,
+        'created_by_id': createdById,
+        'group_id':      groupId,
+        'lat':           lat,
+        'lng':           lng,
+      };
+
+  Event copyWith({
+    int? id,
+    String? title,
+    String? description,
+    int? categoryId,
+    DateTime? startdate,
+    DateTime? enddate,
+    String? mediapath,
+    int? createdById,
+    int? groupId,
+    String? lat,
+    String? lng,
+  }) =>
+      Event(
+        id:          id ?? this.id,
+        title:       title ?? this.title,
+        description: description ?? this.description,
+        categoryId:  categoryId ?? this.categoryId,
+        startdate:   startdate ?? this.startdate,
+        enddate:     enddate ?? this.enddate,
+        mediapath:   mediapath ?? this.mediapath,
+        createdById: createdById ?? this.createdById,
+        groupId:     groupId ?? this.groupId,
+        lat:         lat ?? this.lat,
+        lng:         lng ?? this.lng,
+      );
 }

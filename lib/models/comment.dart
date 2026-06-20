@@ -12,4 +12,12 @@ class Comment {
   final int authorId;
   final DateTime timestamp;
   final int eventId;
+
+  factory Comment.fromMap(Map<String, Object?> map) => Comment(
+        id:        map['id'] as int,
+        text:      map['text'] as String,
+        authorId:  map['author_id'] as int,
+        timestamp: DateTime.parse(map['timestamp'] as String),
+        eventId:   map['event_id'] as int,
+      );
 }

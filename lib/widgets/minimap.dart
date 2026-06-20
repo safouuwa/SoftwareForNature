@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
+import '../models/models.dart';
+
 class TimelineMinimap extends StatefulWidget {
   const TimelineMinimap({
     required this.controller,
@@ -140,17 +142,15 @@ class _MinimapEventsPainter extends CustomPainter {
     required this.controller,
   });
 
-  final List<Map<String, String>> events;
-  final List<String> categories;
+  final List<Event> events;
+  final List<Category> categories;
   final DateTimeRange viewRange;
   final MainController controller;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.blueAccent.withValues(
-        alpha: 0.35,
-      ); //color will be changed when the events have dynamic colors
+      ..color = Colors.blueAccent.withValues(alpha: 0.35);
     final totalMs = viewRange.duration.inMilliseconds.toDouble().clamp(
       1,
       double.infinity,
@@ -159,21 +159,13 @@ class _MinimapEventsPainter extends CustomPainter {
     final rowHeight = size.height / rowCount;
 
     for (final event in events) {
-      final startRaw = event['StartDate'];
-      final endRaw = event['EndDate'];
-      final category = event['Category'];
-
-      if (startRaw == null || endRaw == null || category == null) {
-        continue;
-      }
-
-      final rowIndex = categories.indexOf(category);
+      final rowIndex = categories.indexWhere((c) => c.id == event.categoryId);
       if (rowIndex == -1) {
         continue;
       }
 
-      final start = DateTime.parse(startRaw);
-      final end = DateTime.parse(endRaw);
+      final start = event.startdate;
+      final end = event.enddate;
       final clampedStart = start.isBefore(viewRange.start)
           ? viewRange.start
           : start;
@@ -202,11 +194,8 @@ class _MinimapEventsPainter extends CustomPainter {
         rowHeight * 0.6,
       );
 
-      paint.color = controller.getGroupForEvent(event)?['Color'] != null
-          ? Color(
-              int.parse(controller.getGroupForEvent(event)!['Color']!),
-            ).withValues(alpha: 0.35)
-          : Colors.blueAccent.withValues(alpha: 0.35);
+      final group = controller.getGroupForEvent(event);
+      paint.color = (group?.color ?? Colors.blueAccent).withValues(alpha: 0.35);
 
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(4)),

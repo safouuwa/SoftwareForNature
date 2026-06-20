@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
+import 'data/repositories/category_repository_impl.dart';
+import 'data/repositories/event_repository_impl.dart';
+import 'data/repositories/group_repository_impl.dart';
+import 'data/repositories/tag_repository_impl.dart';
+import 'data/repositories/user_repository_impl.dart';
 import 'views/views.dart';
 
 void main() {
@@ -16,7 +21,11 @@ class MainApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: MultiProvider(
-        providers: [ChangeNotifierProvider(create: (_) => MainController()),
+        providers: [ChangeNotifierProvider(create: (_) => MainController(EventRepositoryImpl(),
+        CategoryRepositoryImpl(),
+        TagRepositoryImpl(),
+        GroupRepositoryImpl(),
+        UserRepositoryImpl(),)),
         ChangeNotifierProvider(create: (_) => ReportController())],
         child: const Scaffold(
           body: MainView(),)));
