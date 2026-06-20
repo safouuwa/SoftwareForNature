@@ -26,7 +26,7 @@ class MainApp extends StatelessWidget {
         TagRepositoryImpl(),
         GroupRepositoryImpl(),
         UserRepositoryImpl(),)),
-        ChangeNotifierProvider(create: (_) => ReportController())],
+        ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
         child: const Scaffold(
           body: MainView(),)));
   }

@@ -1,17 +1,42 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
+import 'package:softwarefornature/domain/repositories/category_repository.dart';
+import 'package:softwarefornature/domain/repositories/group_repository.dart';
+import 'package:softwarefornature/models/models.dart';
 import 'package:softwarefornature/views/views.dart';
 import 'package:softwarefornature/widgets/widgets.dart';
 
 class ReportController extends ChangeNotifier {
-  ReportController() {
+  ReportController(this._categoryRepo, this._groupRepo) {
     for (final c in allReportCriteria) {
       selectedIds.add(c.id);
       if (selectedIds.length == 5) break;
     }
+    loadReferenceData();
   }
 
+  final CategoryRepository _categoryRepo;
+  final GroupRepository _groupRepo;
+
+  final Map<int, Category> _categoriesById = {};
+  final Map<int, Group> _groupsById = {};
+
+  bool _referenceDataLoaded = false;
+  bool get referenceDataLoaded => _referenceDataLoaded;
+
+  Future<void> loadReferenceData() async {
+    final categories = await _categoryRepo.getAll();
+    final groups = await _groupRepo.getAll();
+    _categoriesById
+      ..clear()
+      ..addEntries(categories.map((c) => MapEntry(c.id, c)));
+    _groupsById
+      ..clear()
+      ..addEntries(groups.map((g) => MapEntry(g.id, g)));
+    _referenceDataLoaded = true;
+    notifyListeners();
+  }
 
   Set<String> selectedIds = {};
 
@@ -117,10 +142,12 @@ class ReportController extends ChangeNotifier {
     return ReportData(
       events: controller.currentEventsInView(),
       range: controller.baseTimeView,
+      categoriesById: _categoriesById,
+      groupsById: _groupsById,
       colorForEvent: (event) {
         final group = controller.getGroupForEvent(event);
         if (group == null) return chartPalette.first;
-        return Color(int.parse(group['Color']!));
+        return group.color;
       },
     );
   }
@@ -139,7 +166,7 @@ class ReportController extends ChangeNotifier {
 
   ReportSection buildLocationFrequencySection(ReportData data) {
     final groups = data.groupByKey(
-      (event) => '${event['lat']}, ${event['lng']}',
+      (event) => '${event.lat}, ${event.lng}',
     );
     final entries = groups.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
@@ -161,9 +188,7 @@ class ReportController extends ChangeNotifier {
   }
 
   ReportSection buildCategoryFrequencySection(ReportData data) {
-    final groups = data.groupByKey(
-      (event) => event['Category'] ?? 'Uncategorised',
-    );
+    final groups = data.groupByKey((event) => data.categoryName(event));
     final entries = groups.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
     return ReportSection(
@@ -191,8 +216,7 @@ class ReportController extends ChangeNotifier {
     final counts = List<int>.filled(bucketCount, 0);
 
     for (final event in data.events) {
-      final offset = data
-          .startDateOf(event)
+      final offset = event.startdate
           .difference(data.range.start)
           .inMilliseconds;
       final bucketIndex = ((offset / totalMilliseconds) * bucketCount)
@@ -229,9 +253,7 @@ class ReportController extends ChangeNotifier {
   }
 
   ReportSection buildAverageDurationSection(ReportData data) {
-    final groups = data.groupByKey(
-      (event) => event['Category'] ?? 'Uncategorised',
-    );
+    final groups = data.groupByKey((event) => data.categoryName(event));
     final entries = groups.entries.map((entry) {
       final totalMinutes = entry.value
           .map((event) => data.durationOf(event).inMinutes)
@@ -258,7 +280,7 @@ class ReportController extends ChangeNotifier {
   }
 
   ReportSection buildEventsPerGroupSection(ReportData data) {
-    final groups = data.groupByKey((event) => event['Group'] ?? 'Ungrouped');
+    final groups = data.groupByKey((event) => data.groupName(event));
     final entries = groups.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
     return ReportSection(
@@ -280,7 +302,7 @@ class ReportController extends ChangeNotifier {
 
   ReportSection buildGeographicSpreadSection(ReportData data) {
     final groups = data.groupByKey(
-      (event) => '${event['lat']}, ${event['lng']}',
+      (event) => '${event.lat}, ${event.lng}',
     );
     final rows = groups.entries.toList()
       ..sort((a, b) => b.value.length.compareTo(a.value.length));
@@ -345,8 +367,8 @@ class ReportController extends ChangeNotifier {
         ),
       );
       final activeCount = data.events.where((event) {
-        final start = data.startDateOf(event);
-        final end = data.endDateOf(event);
+        final start = event.startdate;
+        final end = event.enddate;
         return !start.isAfter(moment) && !end.isBefore(moment);
       }).length;
       points.add(FlSpot(i.toDouble(), activeCount.toDouble()));
@@ -360,9 +382,9 @@ class ReportController extends ChangeNotifier {
   }
 
   ReportSection buildCategoryByGroupSection(ReportData data) {
-    final groups = data.groupByKey((event) => event['Group'] ?? 'Ungrouped');
+    final groups = data.groupByKey((event) => data.groupName(event));
     final categories = data.events
-        .map((event) => event['Category'] ?? 'Uncategorised')
+        .map((event) => data.categoryName(event))
         .toSet()
         .toList();
 
@@ -372,9 +394,7 @@ class ReportController extends ChangeNotifier {
       final countsPerCategory = [
         for (final category in categories)
           entry.value
-              .where(
-                (event) => (event['Category'] ?? 'Uncategorised') == category,
-              )
+              .where((event) => data.categoryName(event) == category)
               .length,
       ];
       rows.add([
@@ -404,8 +424,8 @@ class ReportController extends ChangeNotifier {
         rows: [
           for (final event in longestEvents)
             [
-              event['Name'] ?? 'Unknown',
-              event['Category'] ?? '-',
+              event.title,
+              data.categoryName(event),
               formatDuration(data.durationOf(event)),
             ],
         ],
@@ -420,29 +440,31 @@ class ReportData {
     required this.events,
     required this.range,
     required this.colorForEvent,
+    required this.categoriesById,
+    required this.groupsById,
   });
 
-  final List<Map<String, String>> events;
+  final List<Event> events;
   final DateTimeRange range;
-  final Color Function(Map<String, String> event) colorForEvent;
+  final Color Function(Event event) colorForEvent;
+  final Map<int, Category> categoriesById;
+  final Map<int, Group> groupsById;
 
 
-  DateTime startDateOf(Map<String, String> event) =>
-      DateTime.parse(event['StartDate']!);
+  Duration durationOf(Event event) =>
+      event.enddate.difference(event.startdate);
+
+  String categoryName(Event event) =>
+      categoriesById[event.categoryId]?.name ?? 'Category ${event.categoryId}';
+
+  String groupName(Event event) =>
+      groupsById[event.groupId]?.name ?? 'Group ${event.groupId}';
 
 
-  DateTime endDateOf(Map<String, String> event) =>
-      DateTime.parse(event['EndDate']!);
-
-
-  Duration durationOf(Map<String, String> event) =>
-      endDateOf(event).difference(startDateOf(event));
-
-
-  Map<String, List<Map<String, String>>> groupByKey(
-    String Function(Map<String, String> event) keyForEvent,
+  Map<String, List<Event>> groupByKey(
+    String Function(Event event) keyForEvent,
   ) {
-    final groups = <String, List<Map<String, String>>>{};
+    final groups = <String, List<Event>>{};
     for (final event in events) {
       final key = keyForEvent(event);
       groups.putIfAbsent(key, () => []).add(event);
