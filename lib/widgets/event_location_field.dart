@@ -5,8 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../utilities/utilities.dart';
 import 'side_sheet/side_sheet.dart';
 
-/// Location picker for the event sheet: a tap-to-pin map with a toggle to enter
-/// latitude/longitude manually, plus a readout line below.
+/// Tap-to-pin map for the event sheet, with a toggle for manual lat/lng entry.
 class LocationField extends StatefulWidget {
   const LocationField({
     super.key,

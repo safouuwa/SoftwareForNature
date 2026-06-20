@@ -79,8 +79,7 @@ class EventRepositoryImpl implements EventRepository {
   @override
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
-    // Clear the rows that reference this event before removing it, otherwise
-    // the foreign keys (enabled at open) would reject the delete.
+    // Clear referencing rows first so the foreign keys allow the delete.
     await db.transaction((txn) async {
       await txn.delete('event_tags', where: 'event_id = ?', whereArgs: [id]);
       await txn.delete('comments', where: 'event_id = ?', whereArgs: [id]);

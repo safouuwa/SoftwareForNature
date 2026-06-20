@@ -91,7 +91,7 @@ class _SearchFieldState extends State<_SearchField> {
         controller: _controller,
         onChanged: (value) {
           controller.setSearchQuery(value);
-          setState(() {}); // toggle the clear button
+          setState(() {});
         },
         textAlignVertical: TextAlignVertical.center,
         style: const TextStyle(fontSize: 14, color: Color(0xFF334155)),
@@ -173,7 +173,6 @@ class _ToolbarButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Highlights the button (used by the filter button when filters are on).
   final bool active;
 
   @override

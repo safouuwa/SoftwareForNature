@@ -18,8 +18,7 @@ const _kMaxTitleLength = 30;
 // TODO: replace with the signed-in user once auth exists.
 const _kPlaceholderCreatorId = 1;
 
-/// Opens the event side sheet. Pass [event] to edit it in place; omit it to
-/// create a new event.
+/// Opens the event side sheet; pass [event] to edit, omit to create.
 void showEventSideSheet(BuildContext context, {Event? event}) {
   showSideSheet(context, _EventSideSheet(event: event));
 }
@@ -150,9 +149,8 @@ class _EventFormState extends State<_EventForm> {
   Future<void> _pickMedia() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (image == null) return;
-    // image_picker returns a path inside a temporary cache the OS clears between
-    // launches, so copy the file into a persistent media folder (next to the
-    // database) and store that path instead.
+    // image_picker stores in a temp cache the OS clears, so copy into a
+    // persistent media folder next to the database.
     final mediaDir = Directory(p.join(await getDatabasesPath(), 'media'));
     await mediaDir.create(recursive: true);
     final filename =
@@ -254,7 +252,6 @@ class _EventFormState extends State<_EventForm> {
                     controller: _titleController,
                     maxLength: _kMaxTitleLength,
                     textCapitalization: TextCapitalization.sentences,
-                    // Refresh the inline error live once a save was attempted.
                     onChanged: (_) {
                       if (_submitted) setState(() {});
                     },

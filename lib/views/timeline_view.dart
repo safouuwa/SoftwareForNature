@@ -33,8 +33,7 @@ class _TimelineViewState extends State<TimelineView> {
     super.dispose();
   }
 
-  // Scrolls the highlighted event's lane into view (used when a map pin is
-  // tapped so the user can see where the event sits on the timeline).
+  // Scrolls the highlighted event's lane into view.
   void _revealSelection() {
     final event = widget.mainController.highlightedEvent;
     if (event == null) return;

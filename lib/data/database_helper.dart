@@ -32,8 +32,7 @@ class DatabaseHelper {
         await MockSeed.seed(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        // v3 → v4 only adds the events.is_deleted column; migrate in place so
-        // existing data is preserved instead of dropping everything.
+        // v3 → v4 adds events.is_deleted in place to preserve existing data.
         if (oldVersion >= 3) {
           await db.execute(
             'ALTER TABLE events ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
@@ -70,7 +69,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Many-to-many: users ↔ groups
     await db.execute('''
       CREATE TABLE user_groups (
         id       INTEGER PRIMARY KEY,
@@ -112,7 +110,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Many-to-many: events ↔ tags
     await db.execute('''
       CREATE TABLE event_tags (
         id       INTEGER PRIMARY KEY,

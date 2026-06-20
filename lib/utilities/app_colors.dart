@@ -14,7 +14,6 @@ class AppColors {
 
   static const Color timelineBarBg = Color(0xFFF1F5F9);
 
-  // Side-sheet palette (shared by the event and group side sheets).
   static const Color sheetBorder = Color(0xFFE2E8F0);
   static const Color sheetLabel = Color(0xFF475569);
   static const Color sheetHint = Color(0xFFCBD5E1);

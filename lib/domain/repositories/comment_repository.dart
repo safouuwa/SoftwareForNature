@@ -1,10 +1,9 @@
 import '../../models/comment.dart';
 
 abstract interface class CommentRepository {
-  /// Comments on [eventId], oldest first.
   Future<List<Comment>> getForEvent(int eventId);
 
-  /// Number of comments per event id. Events with no comments are absent.
+  /// Comment count per event id; events with none are absent.
   Future<Map<int, int>> countByEvent();
 
   Future<Comment> add({

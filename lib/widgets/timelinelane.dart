@@ -345,8 +345,7 @@ class EventWidget extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(8),
         ),
-        // Painted on top of the pill without affecting layout, so selecting an
-        // event draws a white ring without insetting/shifting its content.
+        // Painted over the pill without affecting layout, so the ring adds no inset.
         foregroundDecoration: highlighted
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(8),

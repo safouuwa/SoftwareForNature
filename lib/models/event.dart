@@ -26,11 +26,9 @@ class Event {
   final String lat;
   final String lng;
 
-  /// Soft-delete flag. A deleted event is hidden from the map, timeline and
-  /// minimap but stays in the database so it can be recovered.
+  /// Soft-delete flag: hidden everywhere but kept in the database for recovery.
   final bool isDeleted;
 
-  /// Whether an image is attached to this event.
   bool get hasImage => mediapath.trim().isNotEmpty;
 
   factory Event.fromMap(Map<String, Object?> map) => Event(
@@ -48,7 +46,6 @@ class Event {
         isDeleted:   (map['is_deleted'] as int? ?? 0) == 1,
       );
 
-  /// Column map for insert/update (excludes the auto-increment id).
   Map<String, Object?> toMap() => {
         'title':         title,
         'description':   description,

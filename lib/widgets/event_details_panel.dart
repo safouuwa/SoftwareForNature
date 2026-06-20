@@ -245,7 +245,6 @@ class _Banner extends StatelessWidget {
                   ),
           ),
         ),
-        // Opens the comments view for this event.
         Positioned(
           right: 8,
           bottom: -14,

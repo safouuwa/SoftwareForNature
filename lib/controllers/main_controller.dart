@@ -44,9 +44,8 @@ class MainController extends ChangeNotifier {
   List<Event> _events = [];
   List<Event> get events => _visibleEvents;
 
-  /// `_events` minus any soft-deleted ones and minus anything excluded by the
-  /// active filters — what the map, timeline and minimap render. Deleted events
-  /// stay in [_events] (and the database) so they can be recovered.
+  /// What the map, timeline and minimap render: not soft-deleted and matching
+  /// the active filters.
   List<Event> get _visibleEvents =>
       _events.where((e) => !e.isDeleted && _passesFilters(e)).toList();
   List<Category> _categories = [];
@@ -67,7 +66,6 @@ class MainController extends ChangeNotifier {
   Future<void> _load() async {
     _loading = true;
     notifyListeners();
-    // All reads are independent — run them concurrently.
     final (events, categories, tags, groups, users, commentCounts, tagLinks) =
         await (
       _eventRepo.getAll(),
@@ -89,15 +87,12 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Comment count keyed by event id, kept in sync as comments are added so the
-  /// timeline can show a comment icon without a per-event async lookup.
+  // Comment count per event id, kept in sync as comments are added.
   Map<int, int> _commentCounts = {};
 
   int commentCount(Event event) => _commentCounts[event.id] ?? 0;
 
-  // ---- Filtering ----------------------------------------------------------
-  // Tag ids per event id, loaded eagerly so filtering doesn't need a per-event
-  // async lookup. Kept in sync as events are created/updated.
+  // Tag ids per event id, loaded eagerly so filtering needs no async lookup.
   Map<int, Set<int>> _eventTagIds = {};
 
   Duration? _minDuration;
@@ -112,16 +107,11 @@ class MainController extends ChangeNotifier {
   Set<int> get filterTagIds => _filterTagIds;
   String get searchQuery => _searchQuery;
 
-  // Event id last auto-revealed from a single search match, so we don't keep
-  // re-navigating while the user types and the match stays the same.
+  // Last event auto-revealed from a single match, to avoid re-navigating.
   int? _lastSearchRevealId;
 
-  /// Updates the free-text search and re-renders. Matches an event when its
-  /// title or description contains [query] (case-insensitive). This is separate
-  /// from the filter dialog so it doesn't affect [hasActiveFilters].
-  ///
-  /// When the search narrows to exactly one event, the timeline jumps to that
-  /// event so the user sees it immediately.
+  /// Filters events by title/description; jumps the timeline to the result when
+  /// the search narrows to a single event.
   void setSearchQuery(String query) {
     final trimmed = query.trim();
     if (trimmed == _searchQuery) return;
@@ -141,8 +131,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Moves the timeline window to cover [event], highlights it and scrolls its
-  /// lane into view.
+  /// Moves the timeline window to cover [event] and scrolls its lane into view.
   void _revealOnTimeline(Event event) {
     var pad = event.enddate.difference(event.startdate) ~/ 10;
     if (pad < const Duration(hours: 1)) pad = const Duration(hours: 1);
@@ -155,20 +144,17 @@ class MainController extends ChangeNotifier {
     collapsedCategories.remove(event.categoryId);
     highlightedEvent = event;
     notifyListeners();
-    // Triggers TimelineView's listener, which scrolls the lane into view.
     timelineRevealTick.value++;
   }
 
-  /// Whether any filter is narrowing the visible events.
   bool get hasActiveFilters =>
       _minDuration != null ||
       _maxDuration != null ||
       _filterGroupIds.isNotEmpty ||
       _filterTagIds.isNotEmpty;
 
-  /// Replaces the active filters and re-renders. Pass empty/null values to
-  /// clear an individual filter. Events must satisfy every set filter (AND);
-  /// within the group and tag filters, matching any selected value passes (OR).
+  /// Replaces the active filters. Events must satisfy every set filter (AND);
+  /// within the group and tag filters, any selected value matches (OR).
   void applyFilters({
     Duration? minDuration,
     Duration? maxDuration,
@@ -182,7 +168,6 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clears all filters.
   void resetFilters() {
     _minDuration = null;
     _maxDuration = null;
@@ -254,13 +239,9 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tap outside the panel just closes it; the event's [Event.isDeleted] state
-  /// (set via the delete/recover button) is already persisted.
   void dismissEventDetails() => closeEventDetails();
 
-  /// Flips the soft-delete flag on the open event. A deleted event is hidden
-  /// from the map, timeline and minimap but stays in the database, so toggling
-  /// it back makes it reappear everywhere.
+  /// Flips the soft-delete flag on the open event.
   Future<void> toggleEventDeleted() async {
     final event = detailsEvent;
     if (event == null) return;
@@ -288,11 +269,9 @@ class MainController extends ChangeNotifier {
     return null;
   }
 
-  /// Comments on [eventId], oldest first.
   Future<List<Comment>> commentsForEvent(int eventId) =>
       _commentRepo.getForEvent(eventId);
 
-  /// Adds [text] as a comment on [eventId] authored by the current user.
   Future<Comment> addComment(int eventId, String text) async {
     final comment = await _commentRepo.add(
       eventId: eventId,
@@ -326,8 +305,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Keyed by category id. ListView disposes lane state when out of view, so
-  // collapse state lives here rather than in the lane widget.
+  // Collapse state lives here, not in the lane, which ListView disposes.
   Set<int> collapsedCategories = <int>{};
 
   bool isCollapsed(Category category) =>
@@ -564,8 +542,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Creates an event. Existing [tagIds] are linked directly; each name in
-  /// [newTagNames] is created (or reused if it already exists) before linking.
+  /// Creates an event; [newTagNames] are created (or reused) before linking.
   Future<void> createEvent(
     Event event, {
     List<int> tagIds = const [],
@@ -581,7 +558,6 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates an existing event, resolving [newTagNames] like [createEvent].
   Future<void> updateEvent(
     Event event, {
     List<int> tagIds = const [],
@@ -599,11 +575,9 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tag ids currently linked to [eventId].
   Future<List<int>> tagIdsForEvent(int eventId) =>
       _eventRepo.getTagIds(eventId);
 
-  /// Returns the id of the tag named [name], creating it if it doesn't exist.
   Future<int> _ensureTag(String name) async {
     final trimmed = name.trim();
     for (final t in _tags) {
@@ -614,12 +588,10 @@ class MainController extends ChangeNotifier {
     return tag.id;
   }
 
-  /// User ids currently assigned to [groupId].
   Future<List<int>> memberIds(int groupId) =>
       _groupRepo.getMemberIds(groupId);
 
   /// Whether [name] is already taken by another group (case-insensitive).
-  /// Pass the edited group's id as [excludeId] so it doesn't clash with itself.
   bool isNameTaken(String name, {int? excludeId}) {
     final n = name.trim().toLowerCase();
     return _groups.any(
@@ -627,7 +599,6 @@ class MainController extends ChangeNotifier {
     );
   }
 
-  /// ARGB values already claimed by groups other than [excludeId].
   Set<int> usedColorValues({int? excludeId}) => _groups
       .where((g) => g.id != excludeId)
       .map((g) => g.color.toARGB32())

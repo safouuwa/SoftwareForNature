@@ -6,9 +6,7 @@ import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/app_colors.dart';
 
-/// Opens the event filter dialog. Confirming applies the chosen filters to the
-/// [MainController], which narrows the events shown on the map, timeline and
-/// minimap.
+/// Opens the event filter dialog; Confirm applies the chosen filters.
 Future<void> showFilterDialog(BuildContext context) {
   final controller = context.read<MainController>();
   return showDialog<void>(
@@ -229,7 +227,6 @@ class _FilterDialogState extends State<_FilterDialog> {
   }
 }
 
-/// A labelled filter row: bold label on the left, content on the right.
 class _FilterRow extends StatelessWidget {
   const _FilterRow({required this.label, required this.child});
 
@@ -261,7 +258,6 @@ class _FilterRow extends StatelessWidget {
   }
 }
 
-/// Dark HH:MM input matching the mockup.
 class _DurationField extends StatelessWidget {
   const _DurationField({required this.controller});
 
