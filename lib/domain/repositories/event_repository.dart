@@ -13,6 +13,10 @@ abstract interface class EventRepository {
   /// Tag ids currently linked to [eventId].
   Future<List<int>> getTagIds(int eventId);
 
+  /// Tag ids linked to every event, keyed by event id. Events with no tags are
+  /// absent. Used to filter the whole event set without a per-event lookup.
+  Future<Map<int, Set<int>>> allTagLinks();
+
   /// Sets the soft-delete flag on the event with [id].
   Future<void> setDeleted(int id, bool isDeleted);
 

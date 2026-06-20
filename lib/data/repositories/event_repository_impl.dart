@@ -54,6 +54,18 @@ class EventRepositoryImpl implements EventRepository {
   }
 
   @override
+  Future<Map<int, Set<int>>> allTagLinks() async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query('event_tags');
+    final result = <int, Set<int>>{};
+    for (final row in rows) {
+      final link = EventTag.fromMap(row);
+      (result[link.eventId] ??= <int>{}).add(link.tagId);
+    }
+    return result;
+  }
+
+  @override
   Future<void> setDeleted(int id, bool isDeleted) async {
     final db = await DatabaseHelper.instance.database;
     await db.update(

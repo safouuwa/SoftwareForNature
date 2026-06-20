@@ -13,6 +13,7 @@ import 'event_location_field.dart';
 import 'side_sheet/side_sheet.dart';
 
 const _kSheetWidth = 380.0;
+const _kMaxTitleLength = 30;
 
 // TODO: replace with the signed-in user once auth exists.
 const _kPlaceholderCreatorId = 1;
@@ -171,7 +172,9 @@ class _EventFormState extends State<_EventForm> {
   Future<void> _save() async {
     setState(() => _submitted = true);
     final title = _titleController.text.trim();
-    if (title.isEmpty || _location == null) return;
+    if (title.isEmpty || title.length > _kMaxTitleLength || _location == null) {
+      return;
+    }
     if (_categoryId == null || _groupId == null) {
       _toast('Pick a category and a group.');
       return;
@@ -217,9 +220,15 @@ class _EventFormState extends State<_EventForm> {
   void _toast(String message) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(message)));
 
-  String? get _titleError => _submitted && _titleController.text.trim().isEmpty
-      ? 'Title is required.'
-      : null;
+  String? get _titleError {
+    if (!_submitted) return null;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) return 'Title is required.';
+    if (title.length > _kMaxTitleLength) {
+      return 'Title must be $_kMaxTitleLength characters or fewer.';
+    }
+    return null;
+  }
 
   String? get _locationError =>
       _submitted && _location == null ? 'Tap the map to set a location.' : null;
@@ -243,7 +252,7 @@ class _EventFormState extends State<_EventForm> {
                   'Title',
                   child: TextField(
                     controller: _titleController,
-                    maxLength: 25,
+                    maxLength: _kMaxTitleLength,
                     textCapitalization: TextCapitalization.sentences,
                     // Refresh the inline error live once a save was attempted.
                     onChanged: (_) {

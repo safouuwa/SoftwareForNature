@@ -44,11 +44,11 @@ class MainController extends ChangeNotifier {
   List<Event> _events = [];
   List<Event> get events => _visibleEvents;
 
-  /// `_events` minus any soft-deleted ones — what the map, timeline and minimap
-  /// render. Deleted events stay in [_events] (and the database) so they can be
-  /// recovered.
+  /// `_events` minus any soft-deleted ones and minus anything excluded by the
+  /// active filters — what the map, timeline and minimap render. Deleted events
+  /// stay in [_events] (and the database) so they can be recovered.
   List<Event> get _visibleEvents =>
-      _events.where((e) => !e.isDeleted).toList();
+      _events.where((e) => !e.isDeleted && _passesFilters(e)).toList();
   List<Category> _categories = [];
   List<Category> get categories => _categories;
 
@@ -68,13 +68,15 @@ class MainController extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     // All reads are independent — run them concurrently.
-    final (events, categories, tags, groups, users, commentCounts) = await (
+    final (events, categories, tags, groups, users, commentCounts, tagLinks) =
+        await (
       _eventRepo.getAll(),
       _categoryRepo.getAll(),
       _tagRepo.getAll(),
       _groupRepo.getAll(),
       _userRepo.getAll(),
       _commentRepo.countByEvent(),
+      _eventRepo.allTagLinks(),
     ).wait;
     _events = events;
     _categories = categories;
@@ -82,6 +84,7 @@ class MainController extends ChangeNotifier {
     _groups = groups;
     _users = users;
     _commentCounts = commentCounts;
+    _eventTagIds = tagLinks;
     _loading = false;
     notifyListeners();
   }
@@ -91,6 +94,123 @@ class MainController extends ChangeNotifier {
   Map<int, int> _commentCounts = {};
 
   int commentCount(Event event) => _commentCounts[event.id] ?? 0;
+
+  // ---- Filtering ----------------------------------------------------------
+  // Tag ids per event id, loaded eagerly so filtering doesn't need a per-event
+  // async lookup. Kept in sync as events are created/updated.
+  Map<int, Set<int>> _eventTagIds = {};
+
+  Duration? _minDuration;
+  Duration? _maxDuration;
+  Set<int> _filterGroupIds = {};
+  Set<int> _filterTagIds = {};
+  String _searchQuery = '';
+
+  Duration? get filterMinDuration => _minDuration;
+  Duration? get filterMaxDuration => _maxDuration;
+  Set<int> get filterGroupIds => _filterGroupIds;
+  Set<int> get filterTagIds => _filterTagIds;
+  String get searchQuery => _searchQuery;
+
+  // Event id last auto-revealed from a single search match, so we don't keep
+  // re-navigating while the user types and the match stays the same.
+  int? _lastSearchRevealId;
+
+  /// Updates the free-text search and re-renders. Matches an event when its
+  /// title or description contains [query] (case-insensitive). This is separate
+  /// from the filter dialog so it doesn't affect [hasActiveFilters].
+  ///
+  /// When the search narrows to exactly one event, the timeline jumps to that
+  /// event so the user sees it immediately.
+  void setSearchQuery(String query) {
+    final trimmed = query.trim();
+    if (trimmed == _searchQuery) return;
+    _searchQuery = trimmed;
+
+    final matches = _visibleEvents;
+    if (trimmed.isNotEmpty && matches.length == 1) {
+      final only = matches.first;
+      if (only.id != _lastSearchRevealId) {
+        _lastSearchRevealId = only.id;
+        _revealOnTimeline(only);
+        return;
+      }
+    } else {
+      _lastSearchRevealId = null;
+    }
+    notifyListeners();
+  }
+
+  /// Moves the timeline window to cover [event], highlights it and scrolls its
+  /// lane into view.
+  void _revealOnTimeline(Event event) {
+    var pad = event.enddate.difference(event.startdate) ~/ 10;
+    if (pad < const Duration(hours: 1)) pad = const Duration(hours: 1);
+    final range = DateTimeRange(
+      start: event.startdate.subtract(pad),
+      end: event.enddate.add(pad),
+    );
+    updateBaseTimeView(range);
+    updateCurrentTimeView(range);
+    collapsedCategories.remove(event.categoryId);
+    highlightedEvent = event;
+    notifyListeners();
+    // Triggers TimelineView's listener, which scrolls the lane into view.
+    timelineRevealTick.value++;
+  }
+
+  /// Whether any filter is narrowing the visible events.
+  bool get hasActiveFilters =>
+      _minDuration != null ||
+      _maxDuration != null ||
+      _filterGroupIds.isNotEmpty ||
+      _filterTagIds.isNotEmpty;
+
+  /// Replaces the active filters and re-renders. Pass empty/null values to
+  /// clear an individual filter. Events must satisfy every set filter (AND);
+  /// within the group and tag filters, matching any selected value passes (OR).
+  void applyFilters({
+    Duration? minDuration,
+    Duration? maxDuration,
+    Set<int> groupIds = const {},
+    Set<int> tagIds = const {},
+  }) {
+    _minDuration = minDuration;
+    _maxDuration = maxDuration;
+    _filterGroupIds = {...groupIds};
+    _filterTagIds = {...tagIds};
+    notifyListeners();
+  }
+
+  /// Clears all filters.
+  void resetFilters() {
+    _minDuration = null;
+    _maxDuration = null;
+    _filterGroupIds = {};
+    _filterTagIds = {};
+    notifyListeners();
+  }
+
+  bool _passesFilters(Event event) {
+    if (_searchQuery.isNotEmpty) {
+      final query = _searchQuery.toLowerCase();
+      final matches = event.title.toLowerCase().contains(query) ||
+          event.description.toLowerCase().contains(query);
+      if (!matches) return false;
+    }
+    if (_filterGroupIds.isNotEmpty &&
+        !_filterGroupIds.contains(event.groupId)) {
+      return false;
+    }
+    if (_filterTagIds.isNotEmpty) {
+      final tags = _eventTagIds[event.id] ?? const <int>{};
+      if (!_filterTagIds.any(tags.contains)) return false;
+    }
+    final duration = event.enddate.difference(event.startdate);
+    if (_minDuration != null && duration < _minDuration!) return false;
+    if (_maxDuration != null && duration > _maxDuration!) return false;
+    return true;
+  }
 
   Event? highlightedEvent;
 
@@ -457,6 +577,7 @@ class MainController extends ChangeNotifier {
     }
     final created = await _eventRepo.create(event, tagIds: resolved.toList());
     _events = [..._events, created];
+    _eventTagIds[created.id] = resolved;
     notifyListeners();
   }
 
@@ -472,6 +593,7 @@ class MainController extends ChangeNotifier {
     }
     await _eventRepo.update(event, tagIds: resolved.toList());
     _events = _events.map((e) => e.id == event.id ? event : e).toList();
+    _eventTagIds[event.id] = resolved;
     if (highlightedEvent?.id == event.id) highlightedEvent = event;
     if (detailsEvent?.id == event.id) detailsEvent = event;
     notifyListeners();
