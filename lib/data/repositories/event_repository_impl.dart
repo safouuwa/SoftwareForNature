@@ -16,9 +16,11 @@ class EventRepositoryImpl implements EventRepository {
   @override
   Future<Event> create(Event event, {List<int> tagIds = const []}) async {
     final db = await DatabaseHelper.instance.database;
-    final id = await db.insert('events', event.toMap());
+    // Stamp the creation time at insert unless one was provided.
+    final stamped = event.copyWith(createdAt: event.createdAt ?? DateTime.now());
+    final id = await db.insert('events', stamped.toMap());
     await _setTags(db, id, tagIds);
-    return event.copyWith(id: id);
+    return stamped.copyWith(id: id);
   }
 
   @override

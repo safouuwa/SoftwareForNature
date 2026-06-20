@@ -26,10 +26,16 @@ class TopBarView extends StatelessWidget {
               const SizedBox(width: 8),
               _FilterEventsButton(),
               const SizedBox(width: 8),
-              const Expanded(child: _SearchField()),
-              const SizedBox(width: 8),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: const _SearchField(),
+                ),
+              ),
+              const Spacer(),
               _ManageGroupsButton(),
               const SizedBox(width: 8),
+              _ExportEventsButton(),
               _ManageEventsButton(),
             ],
           ),
@@ -148,6 +154,25 @@ class _ManageGroupsButton extends StatelessWidget {
   }
 }
 
+/// Opens the export side sheet; the count reflects the current selection.
+class _ExportEventsButton extends StatelessWidget {
+  const _ExportEventsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.watch<MainController>().selectedEvents.length;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: _ToolbarButton(
+        icon: Icons.ios_share,
+        label: count > 0 ? 'Export ($count)' : 'Export',
+        enabled: count > 0,
+        onTap: () => showExportEventsSideSheet(context),
+      ),
+    );
+  }
+}
+
 class _ManageEventsButton extends StatelessWidget {
   const _ManageEventsButton();
 
@@ -167,6 +192,7 @@ class _ToolbarButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.active = false,
+    this.enabled = true,
   });
 
   final IconData icon;
@@ -174,42 +200,48 @@ class _ToolbarButton extends StatelessWidget {
   final VoidCallback onTap;
 
   final bool active;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     const accent = Color(0xFF8B5CF6);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFFF3EEFE) : Colors.white,
-          border: Border.all(
-            color: active ? accent : const Color(0xFFCBD5E1),
-          ),
-          borderRadius: BorderRadius.circular(6),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 4,
-              offset: const Offset(0, 1),
+    final accentColor = enabled ? accent : const Color(0xFFCBD5E1);
+    final labelColor = enabled ? const Color(0xFF475569) : const Color(0xFF94A3B8);
+    return Opacity(
+      opacity: enabled ? 1 : 0.6,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? const Color(0xFFF3EEFE) : Colors.white,
+            border: Border.all(
+              color: active ? accent : const Color(0xFFCBD5E1),
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: accent),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: active ? accent : const Color(0xFF475569),
+            borderRadius: BorderRadius.circular(6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: active ? accent : accentColor),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: active ? accent : labelColor,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

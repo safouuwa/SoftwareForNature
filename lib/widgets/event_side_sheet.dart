@@ -195,6 +195,7 @@ class _EventFormState extends State<_EventForm> {
       groupId: _groupId!,
       lat: _location!.latitude.toStringAsFixed(5),
       lng: _location!.longitude.toStringAsFixed(5),
+      createdAt: original?.createdAt,
     );
 
     setState(() => _saving = true);
