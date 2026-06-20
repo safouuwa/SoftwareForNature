@@ -30,6 +30,7 @@ class _FilterDialogState extends State<_FilterDialog> {
   late final TextEditingController _maxController;
   late Set<int> _groupIds;
   late Set<int> _tagIds;
+  String? _durationError;
 
   @override
   void initState() {
@@ -60,8 +61,8 @@ class _FilterDialogState extends State<_FilterDialog> {
     if (text.isEmpty) return null;
     final parts = text.split(':');
     final hours = int.tryParse(parts[0]) ?? 0;
-    final minutes = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    if (hours == 0 && minutes == 0) return Duration.zero;
+    var minutes = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    if (minutes > 59) minutes = 59;
     return Duration(hours: hours, minutes: minutes);
   }
 
@@ -71,13 +72,23 @@ class _FilterDialogState extends State<_FilterDialog> {
       _maxController.text = '';
       _groupIds = {};
       _tagIds = {};
+      _durationError = null;
     });
   }
 
   void _confirm() {
+    final min = _parse(_minController.text);
+    final max = _parse(_maxController.text);
+    if (min != null && max != null && min > max) {
+      setState(() {
+        _durationError =
+            'The start of the range must not be later than the end.';
+      });
+      return;
+    }
     widget.controller.applyFilters(
-      minDuration: _parse(_minController.text.trim()),
-      maxDuration: _parse(_maxController.text.trim()),
+      minDuration: min,
+      maxDuration: max,
       groupIds: _groupIds,
       tagIds: _tagIds,
     );
@@ -188,18 +199,41 @@ class _FilterDialogState extends State<_FilterDialog> {
   Widget _durationRow() {
     return _FilterRow(
       label: 'Duration range:',
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Between', style: TextStyle(color: AppColors.sheetText)),
-          const SizedBox(width: 10),
-          _DurationField(controller: _minController),
-          const SizedBox(width: 10),
-          const Text('and', style: TextStyle(color: AppColors.sheetText)),
-          const SizedBox(width: 10),
-          _DurationField(controller: _maxController),
+          Row(
+            children: [
+              const Text('Between',
+                  style: TextStyle(color: AppColors.sheetText)),
+              const SizedBox(width: 10),
+              _DurationField(
+                controller: _minController,
+                onChanged: _clearDurationError,
+              ),
+              const SizedBox(width: 10),
+              const Text('and', style: TextStyle(color: AppColors.sheetText)),
+              const SizedBox(width: 10),
+              _DurationField(
+                controller: _maxController,
+                onChanged: _clearDurationError,
+              ),
+            ],
+          ),
+          if (_durationError != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              _durationError!,
+              style: const TextStyle(color: Color(0xFFD64545), fontSize: 13),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  void _clearDurationError() {
+    if (_durationError != null) setState(() => _durationError = null);
   }
 
   Widget _footer() {
@@ -259,9 +293,10 @@ class _FilterRow extends StatelessWidget {
 }
 
 class _DurationField extends StatelessWidget {
-  const _DurationField({required this.controller});
+  const _DurationField({required this.controller, this.onChanged});
 
   final TextEditingController controller;
+  final VoidCallback? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -270,11 +305,10 @@ class _DurationField extends StatelessWidget {
       child: TextField(
         controller: controller,
         textAlign: TextAlign.center,
-        keyboardType: TextInputType.datetime,
+        keyboardType: TextInputType.number,
         maxLength: 5,
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9:]')),
-        ],
+        onChanged: onChanged == null ? null : (_) => onChanged!(),
+        inputFormatters: const [_HhmmInputFormatter()],
         style: const TextStyle(
           color: Colors.white,
           fontSize: 16,
@@ -295,6 +329,38 @@ class _DurationField extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Forces input into a strict `HH:MM` shape: digits only, an auto-inserted
+/// colon after the hours, and minutes capped at 59.
+class _HhmmInputFormatter extends TextInputFormatter {
+  const _HhmmInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 4) digits = digits.substring(0, 4);
+
+    String formatted;
+    if (digits.length <= 2) {
+      formatted = digits;
+    } else if (digits.length == 3) {
+      formatted = '${digits.substring(0, 2)}:${digits.substring(2)}';
+    } else {
+      final hh = digits.substring(0, 2);
+      var minutes = int.parse(digits.substring(2));
+      if (minutes > 59) minutes = 59;
+      formatted = '$hh:${minutes.toString().padLeft(2, '0')}';
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }
