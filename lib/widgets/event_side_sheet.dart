@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
@@ -145,7 +148,16 @@ class _EventFormState extends State<_EventForm> {
 
   Future<void> _pickMedia() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image != null) setState(() => _mediaPath = image.path);
+    if (image == null) return;
+    // image_picker returns a path inside a temporary cache the OS clears between
+    // launches, so copy the file into a persistent media folder (next to the
+    // database) and store that path instead.
+    final mediaDir = Directory(p.join(await getDatabasesPath(), 'media'));
+    await mediaDir.create(recursive: true);
+    final filename =
+        '${DateTime.now().millisecondsSinceEpoch}${p.extension(image.path)}';
+    final saved = await File(image.path).copy(p.join(mediaDir.path, filename));
+    if (mounted) setState(() => _mediaPath = saved.path);
   }
 
   void _addNewTag(String name) {
