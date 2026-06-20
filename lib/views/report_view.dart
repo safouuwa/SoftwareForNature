@@ -71,7 +71,7 @@ class _ReportViewState extends State<ReportView> {
               if (isWide) {
                 return _buildWideLayout();
               }
-              return _buildNarrowLayout();
+              return _buildMobileLayout();
             },
           ),
         ),
@@ -110,26 +110,285 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  Widget _buildNarrowLayout() {
+  Widget _buildMobileLayout() {
     return Column(
       children: [
-        _buildTopBar(),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildEventsPanel(),
-              const SizedBox(height: 16),
-              _buildTableOfContents(),
-              const SizedBox(height: 16),
-              SizedBox(height: 480, child: _buildDocumentArea()),
-              const SizedBox(height: 16),
-              _buildExportPanel(),
-            ],
-          ),
-        ),
+        _buildMobileTopBar(),
+        Expanded(child: _buildDocumentArea()),
         _buildPageFooter(),
       ],
+    );
+  }
+
+  /// top bar
+  Widget _buildMobileTopBar() {
+    return Container(
+      color: const Color(0xFFBDBDBD),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          // Back
+          MobileToolbarButton(
+            icon: Icons.arrow_back,
+            color: Colors.white,
+            iconColor: Colors.black,
+            onTap: widget.onReturn ?? () => Navigator.of(context).maybePop(),
+            tooltip: 'Return',
+          ),
+          const Spacer(),
+          // Download
+          MobileToolbarButton(
+            icon: Icons.download,
+            color: const Color(0xFF4CAF50),
+            iconColor: Colors.white,
+            onTap: () => _showMobileExportSheet(context),
+            tooltip: 'Export',
+          ),
+          const SizedBox(width: 8),
+          // report content
+          MobileToolbarButton(
+            icon: Icons.calendar_today,
+            color: const Color(0xFF8B4513),
+            iconColor: Colors.white,
+            onTap: () => _showMobileInfoSheet(context),
+            tooltip: 'Events info',
+          ),
+          const SizedBox(width: 8),
+          // Info
+          MobileToolbarButton(
+            icon: Icons.info_outline,
+            color: Colors.black,
+            iconColor: Colors.white,
+            onTap: () =>_showMobileContentsSheet(context),
+            tooltip: 'Report content',
+            shape: const CircleBorder(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  //Export Report
+  void _showMobileExportSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return ListenableBuilder(
+          listenable: widget.reportController,
+          builder: (context, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Export Report',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    MobileCloseButton(onTap: () => Navigator.of(ctx).pop()),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    for (final format in _exportFormats) ...[
+                      _buildFormatButton(format),
+                      if (format != _exportFormats.last)
+                        const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: Material(
+                    color: Colors.green,
+                    borderRadius: BorderRadius.circular(8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        _onDownload();
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Text(
+                          'Download',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  //Report content
+  void _showMobileContentsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return ListenableBuilder(
+          listenable: widget.reportController,
+          builder: (context, _) {
+            final sections = _sections;
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.55,
+              minChildSize: 0.35,
+              maxChildSize: 0.85,
+              builder: (context, scrollController) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            'Report content:',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          MobileCloseButton(
+                            onTap: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: ListView.separated(
+                          controller: scrollController,
+                          itemCount: sections.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 14),
+                          itemBuilder: (context, index) {
+                            final section = sections[index];
+                            final isCurrent = _pageIndex == index + 1;
+                            return Text(
+                              '${index + 1}) ${section.title.toUpperCase()}',
+                              style: TextStyle(
+                                fontSize: 16,
+                                height: 1.4,
+                                fontWeight: isCurrent
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: isCurrent ? Colors.blue : Colors.black,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.bottomRight,
+                        child: IconButton(
+                          icon: const Icon(Icons.edit),
+                          tooltip: 'Edit template',
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            _editReportContent(mobile: true);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Bottom sheet Events info 
+  void _showMobileInfoSheet(BuildContext context) {
+    final count = widget.controller.currentEventsInView().length;
+    final range = widget.controller.baseTimeView;
+
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Events',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                MobileCloseButton(onTap: () => Navigator.of(ctx).pop()),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'All events from timeframe\n'
+              '(${_formatDate(range.start)} – ${_formatDate(range.end)})\n'
+              '$count event${count == 1 ? '' : 's'}',
+              style: const TextStyle(fontSize: 15, height: 1.5),
+            ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Material(
+                color: Colors.orange,
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    (widget.onReturn ?? () => Navigator.of(context).maybePop())
+                        .call();
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Text(
+                      'Return to change timeframe',
+                      style: TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -217,11 +476,12 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  Future<void> _editReportContent() async {
+  Future<void> _editReportContent({bool mobile = false}) async {
     final chosenIds = await ReportTemplateSheet.show(
       context,
       selectedIds: widget.reportController.selectedIds,
-      allReportCriteria: widget.reportController.allReportCriteria
+      allReportCriteria: widget.reportController.allReportCriteria,
+      mobile: mobile,
     );
     if (chosenIds == null) return;
     widget.reportController.selectedIds = chosenIds;
@@ -475,7 +735,8 @@ class _ReportViewState extends State<ReportView> {
     final fileName =
         'report_${_formatDate(range.start)}_${_formatDate(range.end)}';
 
-    // loading dialog
+    // Block interaction with a spinner while we render the pages off-screen
+    // and write the file (rendering each chart takes a moment).
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -508,6 +769,7 @@ class _ReportViewState extends State<ReportView> {
   }
 
   //footer
+
   Widget _buildPageFooter() {
     return Container(
       decoration: const BoxDecoration(
@@ -538,6 +800,7 @@ class _ReportViewState extends State<ReportView> {
   }
 
   // helper method
+
   static String _formatDate(DateTime d) {
     final dd = d.day.toString().padLeft(2, '0');
     final mm = d.month.toString().padLeft(2, '0');

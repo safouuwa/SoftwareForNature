@@ -5,16 +5,46 @@ import 'package:softwarefornature/controllers/controllers.dart';
 
 // template editor
 class ReportTemplateSheet extends StatefulWidget {
-  const ReportTemplateSheet({super.key, required this.selectedIds, required this.allReportCriteria});
+  const ReportTemplateSheet({
+    super.key,
+    required this.selectedIds,
+    required this.allReportCriteria,
+    this.scrollController,
+  });
 
   final Set<String> selectedIds;
   final List<ReportCriterion> allReportCriteria;
+  final ScrollController? scrollController;
 
   static Future<Set<String>?> show(
     BuildContext context, {
     required Set<String> selectedIds,
-    required List<ReportCriterion> allReportCriteria
+    required List<ReportCriterion> allReportCriteria,
+    bool mobile = false,
   }) {
+    if (mobile) {
+      return showModalBottomSheet<Set<String>>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (context) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.75,
+          minChildSize: 0.5,
+          maxChildSize: 1.0,
+          builder: (context, scrollController) =>
+              ReportTemplateSheet(
+                selectedIds: selectedIds,
+                allReportCriteria: allReportCriteria,
+                scrollController: scrollController,
+              ),
+        ),
+      );
+    }
+
     return showGeneralDialog<Set<String>>(
       context: context,
       barrierDismissible: true,
@@ -24,7 +54,10 @@ class ReportTemplateSheet extends StatefulWidget {
       pageBuilder: (context, animation, secondaryAnimation) {
         return Align(
           alignment: Alignment.centerRight,
-          child: ReportTemplateSheet(selectedIds: selectedIds, allReportCriteria: allReportCriteria),
+          child: ReportTemplateSheet(
+            selectedIds: selectedIds,
+            allReportCriteria: allReportCriteria,
+          ),
         );
       },
     );
@@ -74,8 +107,39 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
 
   void _cancel() => Navigator.of(context).pop();
 
+  bool get _isMobile => widget.scrollController != null;
+
   @override
   Widget build(BuildContext context) {
+    if (_isMobile) {
+      // Bottom-sheet variant
+      return Material(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: Column(
+          children: [
+            // Drag handle
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 4),
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFCCCCCC),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            _buildHeader(),
+            const Divider(height: 1),
+            Expanded(child: _buildBody()),
+            _buildFooter(),
+          ],
+        ),
+      );
+    }
+
+    // Side-sheet variant (desktop / wide layout).
     final screenWidth = MediaQuery.of(context).size.width;
     final width = math.min(480.0, screenWidth * 0.85);
 
@@ -131,6 +195,7 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
   // form
   Widget _buildBody() {
     return ListView(
+      controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       children: [
         for (var i = 0; i < _slots.length; i++) _buildSlot(i),
