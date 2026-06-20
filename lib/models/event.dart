@@ -11,6 +11,7 @@ class Event {
     required this.groupId,
     required this.lat,
     required this.lng,
+    this.isDeleted = false,
   });
 
   final int id;
@@ -25,6 +26,10 @@ class Event {
   final String lat;
   final String lng;
 
+  /// Soft-delete flag. A deleted event is hidden from the map, timeline and
+  /// minimap but stays in the database so it can be recovered.
+  final bool isDeleted;
+
   factory Event.fromMap(Map<String, Object?> map) => Event(
         id:          map['id'] as int,
         title:       map['title'] as String,
@@ -37,6 +42,7 @@ class Event {
         groupId:     map['group_id'] as int,
         lat:         map['lat'] as String,
         lng:         map['lng'] as String,
+        isDeleted:   (map['is_deleted'] as int? ?? 0) == 1,
       );
 
   /// Column map for insert/update (excludes the auto-increment id).
@@ -51,6 +57,7 @@ class Event {
         'group_id':      groupId,
         'lat':           lat,
         'lng':           lng,
+        'is_deleted':    isDeleted ? 1 : 0,
       };
 
   Event copyWith({
@@ -65,6 +72,7 @@ class Event {
     int? groupId,
     String? lat,
     String? lng,
+    bool? isDeleted,
   }) =>
       Event(
         id:          id ?? this.id,
@@ -78,5 +86,6 @@ class Event {
         groupId:     groupId ?? this.groupId,
         lat:         lat ?? this.lat,
         lng:         lng ?? this.lng,
+        isDeleted:   isDeleted ?? this.isDeleted,
       );
 }

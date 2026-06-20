@@ -24,7 +24,7 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 3,
+      version: 4,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -32,6 +32,14 @@ class DatabaseHelper {
         await MockSeed.seed(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        // v3 → v4 only adds the events.is_deleted column; migrate in place so
+        // existing data is preserved instead of dropping everything.
+        if (oldVersion >= 3) {
+          await db.execute(
+            'ALTER TABLE events ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
+          );
+          return;
+        }
         await db.execute('PRAGMA foreign_keys = OFF');
         for (final t in [
           'comments', 'event_tags', 'events', 'tags',
@@ -99,7 +107,8 @@ class DatabaseHelper {
         created_by_id INTEGER NOT NULL REFERENCES users(id),
         group_id      INTEGER NOT NULL REFERENCES groups(id),
         lat           TEXT    NOT NULL,
-        lng           TEXT    NOT NULL
+        lng           TEXT    NOT NULL,
+        is_deleted    INTEGER NOT NULL DEFAULT 0
       )
     ''');
 

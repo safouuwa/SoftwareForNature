@@ -54,6 +54,17 @@ class EventRepositoryImpl implements EventRepository {
   }
 
   @override
+  Future<void> setDeleted(int id, bool isDeleted) async {
+    final db = await DatabaseHelper.instance.database;
+    await db.update(
+      'events',
+      {'is_deleted': isDeleted ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  @override
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
     // Clear the rows that reference this event before removing it, otherwise

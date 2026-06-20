@@ -13,6 +13,9 @@ abstract interface class EventRepository {
   /// Tag ids currently linked to [eventId].
   Future<List<int>> getTagIds(int eventId);
 
+  /// Sets the soft-delete flag on the event with [id].
+  Future<void> setDeleted(int id, bool isDeleted);
+
   /// Removes the event with [id] along with its tag links and comments.
   Future<void> delete(int id);
 }

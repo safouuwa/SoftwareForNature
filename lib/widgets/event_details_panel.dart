@@ -140,8 +140,8 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
             const SizedBox(width: 10),
             Expanded(
               child: _DeleteButton(
-                armed: ctrl.deleteArmed,
-                onPressed: ctrl.toggleDeleteArmed,
+                armed: event.isDeleted,
+                onPressed: ctrl.toggleEventDeleted,
               ),
             ),
           ],

@@ -42,7 +42,13 @@ class MainController extends ChangeNotifier {
   static const int currentUserId = 1;
 
   List<Event> _events = [];
-  List<Event> get events => _events;
+  List<Event> get events => _visibleEvents;
+
+  /// `_events` minus any soft-deleted ones — what the map, timeline and minimap
+  /// render. Deleted events stay in [_events] (and the database) so they can be
+  /// recovered.
+  List<Event> get _visibleEvents =>
+      _events.where((e) => !e.isDeleted).toList();
   List<Category> _categories = [];
   List<Category> get categories => _categories;
 
@@ -93,13 +99,11 @@ class MainController extends ChangeNotifier {
     if (highlightedEvent?.id == event.id) {
       highlightedEvent = null;
       detailsEvent = null;
-      deleteArmed = false;
       resetMapView();
       notifyListeners();
     } else {
       highlightedEvent = event;
       detailsEvent = event;
-      deleteArmed = false;
       zoomToLocation(LatLng(double.parse(event.lat), double.parse(event.lng)));
       if (revealInTimeline) {
         collapsedCategories.remove(event.categoryId);
@@ -114,34 +118,29 @@ class MainController extends ChangeNotifier {
   }
 
   Event? detailsEvent;
-  bool deleteArmed = false;
 
   void closeEventDetails() {
     detailsEvent = null;
-    deleteArmed = false;
     highlightedEvent = null;
     resetMapView();
     notifyListeners();
   }
 
-  void toggleDeleteArmed() {
-    deleteArmed = !deleteArmed;
-    notifyListeners();
-  }
+  /// Tap outside the panel just closes it; the event's [Event.isDeleted] state
+  /// (set via the delete/recover button) is already persisted.
+  void dismissEventDetails() => closeEventDetails();
 
-
-  Future<void> dismissEventDetails() async {
+  /// Flips the soft-delete flag on the open event. A deleted event is hidden
+  /// from the map, timeline and minimap but stays in the database, so toggling
+  /// it back makes it reappear everywhere.
+  Future<void> toggleEventDeleted() async {
     final event = detailsEvent;
-    final commitDelete = deleteArmed && event != null;
-    closeEventDetails();
-    if (commitDelete) await deleteEvent(event);
-  }
-
-  Future<void> deleteEvent(Event event) async {
-    await _eventRepo.delete(event.id);
-    _events = _events.where((e) => e.id != event.id).toList();
-    if (highlightedEvent?.id == event.id) highlightedEvent = null;
-    selectedEvents = selectedEvents.where((e) => e.id != event.id).toList();
+    if (event == null) return;
+    final updated = event.copyWith(isDeleted: !event.isDeleted);
+    await _eventRepo.setDeleted(updated.id, updated.isDeleted);
+    _events = _events.map((e) => e.id == updated.id ? updated : e).toList();
+    detailsEvent = updated;
+    if (highlightedEvent?.id == updated.id) highlightedEvent = updated;
     notifyListeners();
   }
 
@@ -322,7 +321,7 @@ class MainController extends ChangeNotifier {
   }
 
   List<Event> getEventsForRow(Category category) {
-    return _events.where((event) {
+    return _visibleEvents.where((event) {
       if (event.categoryId != category.id) return false;
       return event.startdate.isBefore(currentTimeView.end) &&
           event.enddate.isAfter(currentTimeView.start);
@@ -363,7 +362,7 @@ class MainController extends ChangeNotifier {
   }
 
   List<Event> currentEventsInView() {
-    return _events.where((event) {
+    return _visibleEvents.where((event) {
       return event.startdate.isBefore(baseTimeView.end) &&
           event.enddate.isAfter(baseTimeView.start);
     }).toList();
