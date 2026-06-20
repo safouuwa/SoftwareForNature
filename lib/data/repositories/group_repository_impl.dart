@@ -71,4 +71,11 @@ class GroupRepositoryImpl implements GroupRepository {
       }
     });
   }
+
+  @override
+  Future<Group> getById(int id) async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query('groups', orderBy: 'id', where: 'id == $id');
+    return rows.map(Group.fromMap).first;
+  }
 }

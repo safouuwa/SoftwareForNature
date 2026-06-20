@@ -18,21 +18,16 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provider wraps MaterialApp so that dialog routes pushed onto the root
-    // navigator (the side sheets use showGeneralDialog) can still resolve
-    // MainController — a provider below MaterialApp.home would be out of scope.
-    return ChangeNotifierProvider(
-      create: (_) => MainController(
-        EventRepositoryImpl(),
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: MultiProvider(
+        providers: [ChangeNotifierProvider(create: (_) => MainController(EventRepositoryImpl(),
         CategoryRepositoryImpl(),
         TagRepositoryImpl(),
         GroupRepositoryImpl(),
-        UserRepositoryImpl(),
-      ),
-      child: const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(body: MainView()),
-      ),
-    );
+        UserRepositoryImpl(),)),
+        ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
+        child: const Scaffold(
+          body: MainView(),)));
   }
 }

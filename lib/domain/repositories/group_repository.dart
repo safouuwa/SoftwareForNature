@@ -16,4 +16,5 @@ abstract interface class GroupRepository {
 
   /// Replaces the membership of [groupId] with exactly [userIds].
   Future<void> setMembers(int groupId, List<int> userIds);
+  Future<Group> getById(int id);
 }
