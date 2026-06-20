@@ -19,21 +19,17 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provider sits above MaterialApp so dialog routes on the root navigator
-    // can still resolve MainController.
-    return ChangeNotifierProvider(
-      create: (_) => MainController(
-        EventRepositoryImpl(),
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: MultiProvider(
+        providers: [ChangeNotifierProvider(create: (_) => MainController(EventRepositoryImpl(),
         CategoryRepositoryImpl(),
         TagRepositoryImpl(),
         GroupRepositoryImpl(),
         UserRepositoryImpl(),
-        CommentRepositoryImpl(),
-      ),
-      child: const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(body: MainView()),
-      ),
-    );
+        CommentRepositoryImpl())),
+        ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
+        child: const Scaffold(
+          body: MainView(),)));
   }
 }

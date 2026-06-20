@@ -44,7 +44,7 @@ class EventTimelineBar extends StatelessWidget {
         final totalWidth = constraints.maxWidth;
         final startX = (startFraction * totalWidth).clamp(0.0, totalWidth);
         final barWidth = (widthFraction * totalWidth).clamp(
-          2.0,
+          0.0,
           totalWidth - startX,
         );
 

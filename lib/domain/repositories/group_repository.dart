@@ -14,4 +14,5 @@ abstract interface class GroupRepository {
   Future<List<int>> getMemberIds(int groupId);
 
   Future<void> setMembers(int groupId, List<int> userIds);
+  Future<Group> getById(int id);
 }
