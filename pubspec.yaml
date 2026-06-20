@@ -16,7 +16,7 @@ dependencies:
   sqflite_common_ffi: ^2.3.4
   path: ^1.9.0
   image_picker: ^1.2.2
-  file_saver: ^0.2.14
+  file_selector: ^0.9.3+4
 
 dev_dependencies:
   flutter_test:

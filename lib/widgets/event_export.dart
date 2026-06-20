@@ -1,7 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_saver/file_saver.dart';
+import 'package:file_selector/file_selector.dart';
 
 import '../controllers/controllers.dart';
 import '../models/event.dart';
@@ -65,13 +66,18 @@ class EventExporter {
   static Future<String?> save({
     required Uint8List bytes,
     required ExportFormat format,
-  }) {
-    return FileSaver.instance.saveAs(
-      name: 'events_export',
-      bytes: bytes,
-      ext: format.ext,
-      mimeType: format == ExportFormat.json ? MimeType.json : MimeType.csv,
+  }) async {
+    final typeGroup = XTypeGroup(
+      label: format.label,
+      extensions: [format.ext],
     );
+    final location = await getSaveLocation(
+      suggestedName: 'events_export.${format.ext}',
+      acceptedTypeGroups: [typeGroup],
+    );
+    if (location == null) return null;
+    await File(location.path).writeAsBytes(bytes);
+    return location.path;
   }
 
   static Future<Object?> _value(
