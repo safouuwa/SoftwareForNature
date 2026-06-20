@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/widgets/widgets.dart';
@@ -735,32 +737,47 @@ class _ReportViewState extends State<ReportView> {
     final fileName =
         'report_${_formatDate(range.start)}_${_formatDate(range.end)}';
 
+    final isPdf = widget.reportController.selectedFormat == '.PDF';
+    final ext = isPdf ? 'pdf' : 'docx';
+
     // Block interaction with a spinner while we render the pages off-screen
-    // and write the file (rendering each chart takes a moment).
+    // (rendering each chart takes a moment).
     showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
+    final Uint8List bytes;
     try {
       final pages = _buildExportPages();
-      final savedPath = widget.reportController.selectedFormat == '.PDF'
-          ? await ReportExporter.exportPdf(pages, fileName: fileName)
-          : await ReportExporter.exportDocx(pages, fileName: fileName);
-
+      bytes = isPdf
+          ? await ReportExporter.buildPdfBytes(pages)
+          : await ReportExporter.buildDocxBytes(pages);
+    } catch (error) {
       navigator.pop(); // dismiss the spinner
       if (!mounted) return;
-      final ext = widget.reportController.selectedFormat == '.PDF' ? 'pdf' : 'docx';
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not export report: $error')),
+      );
+      return;
+    }
+
+    // Dismiss the spinner before opening the Save As dialog so it can't get
+    // stuck behind the native dialog when the user cancels.
+    navigator.pop();
+
+    try {
+      final savedPath =
+          await ReportExporter.save(fileName: fileName, bytes: bytes, ext: ext);
+      if (!mounted) return;
+      final cancelled = savedPath == null || savedPath.isEmpty;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            savedPath.isEmpty ? 'Export cancelled' : 'Saved $fileName.$ext to downloads',
-          ),
+          content: Text(cancelled ? 'Export cancelled' : 'Saved $fileName.$ext'),
         ),
       );
     } catch (error) {
-      navigator.pop(); // dismiss the spinner
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text('Could not export report: $error')),

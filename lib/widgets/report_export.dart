@@ -14,33 +14,29 @@ class ReportExporter {
   static const double _pixelRatio = 2.0;
   static const int _docxImageWidthEmu = 6 * 914400;
 
-  // downloads the pdf file
-  static Future<String> exportPdf(
-    List<ExportPage> pages, {
-    required String fileName,
-  }) async {
+  // renders the pages into pdf bytes (the slow part; run before the dialog)
+  static Future<Uint8List> buildPdfBytes(List<ExportPage> pages) async {
     final images = await _capturePages(pages);
-    final bytes = await _buildPdf(images);
-    return FileSaver.instance.saveFile(
-      name: fileName,
-      bytes: bytes,
-      ext: 'pdf',
-      mimeType: MimeType.pdf,
-    );
+    return _buildPdf(images);
   }
 
-  // downloads the docx file
-  static Future<String> exportDocx(
-    List<ExportPage> pages, {
-    required String fileName,
-  }) async {
+  // renders the pages into docx bytes (the slow part; run before the dialog)
+  static Future<Uint8List> buildDocxBytes(List<ExportPage> pages) async {
     final images = await _capturePages(pages);
-    final bytes = _buildDocx(pages, images);
-    return FileSaver.instance.saveFile(
+    return _buildDocx(pages, images);
+  }
+
+  // shows a Save As dialog; returns the saved path, or null if cancelled
+  static Future<String?> save({
+    required String fileName,
+    required Uint8List bytes,
+    required String ext,
+  }) {
+    return FileSaver.instance.saveAs(
       name: fileName,
       bytes: bytes,
-      ext: 'docx',
-      mimeType: MimeType.other,
+      ext: ext,
+      mimeType: ext == 'pdf' ? MimeType.pdf : MimeType.other,
     );
   }
 
