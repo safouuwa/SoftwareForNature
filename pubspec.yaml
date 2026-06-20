@@ -16,6 +16,10 @@ dependencies:
   sqflite_common_ffi: ^2.3.4
   path: ^1.9.0
   fl_chart: ^1.2.0
+  screenshot: ^3.0.0
+  pdf: ^3.11.1
+  archive: ^4.0.2
+  file_saver: ^0.2.14
 
 dev_dependencies:
   flutter_test:

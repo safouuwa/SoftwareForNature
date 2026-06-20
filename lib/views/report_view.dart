@@ -44,7 +44,11 @@ class _ReportViewState extends State<ReportView> {
   int _pageIndex = 0;
 
   List<ReportSection> get _sections =>
-      widget.sections ?? _placeholderSections();
+      widget.sections ??
+      widget.reportController.generateReport(
+        widget.controller,
+        includedIds: widget.reportController.selectedIds,
+      );
 
   /// Total pages = title page + one page per section.
   int get _pageCount => _sections.length + 1;
@@ -410,15 +414,95 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  void _onDownload() {
-    // Export wiring coming
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Export as $_selectedFormat coming soon')),
+  // pages built
+  List<ExportPage> _buildExportPages() {
+    final sections = _sections;
+    final pages = <ExportPage>[
+      ExportPage(
+        width: 760,
+        height: 320,
+        child: Center(
+          child: Text(
+            'Report\n$_reportTitle',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.bold,
+              height: 1.2,
+            ),
+          ),
+        ),
+      ),
+    ];
+
+    for (var i = 0; i < sections.length; i++) {
+      final section = sections[i];
+      pages.add(
+        ExportPage(
+          width: 760,
+          height: 520,
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${i + 1}) ${section.title}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Expanded(child: section.builder(context)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return pages;
+  }
+
+  Future<void> _onDownload() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final range = widget.controller.baseTimeView;
+    final fileName =
+        'report_${_formatDate(range.start)}_${_formatDate(range.end)}';
+
+    // loading dialog
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
     );
+
+    try {
+      final pages = _buildExportPages();
+      final savedPath = _selectedFormat == '.PDF'
+          ? await ReportExporter.exportPdf(pages, fileName: fileName)
+          : await ReportExporter.exportDocx(pages, fileName: fileName);
+
+      navigator.pop(); // dismiss the spinner
+      if (!mounted) return;
+      final ext = _selectedFormat == '.PDF' ? 'pdf' : 'docx';
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            savedPath.isEmpty ? 'Export cancelled' : 'Saved $fileName.$ext',
+          ),
+        ),
+      );
+    } catch (error) {
+      navigator.pop(); // dismiss the spinner
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not export report: $error')),
+      );
+    }
   }
 
   //footer
-
   Widget _buildPageFooter() {
     return Container(
       decoration: const BoxDecoration(
@@ -449,36 +533,10 @@ class _ReportViewState extends State<ReportView> {
   }
 
   // helper method
-
   static String _formatDate(DateTime d) {
     final dd = d.day.toString().padLeft(2, '0');
     final mm = d.month.toString().padLeft(2, '0');
     return '$dd-$mm-${d.year}';
   }
 
-  List<ReportSection> _placeholderSections() {
-    //later retrieved from controller
-    var titles = widget.reportController.chosenCriteria();
-    return [
-      for (var i = 0; i < titles.length; i++)
-        ReportSection(
-          id: 'placeholder_$i',
-          title: titles[i].title,
-          builder: (context) => Center(
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F2F2),
-                border: Border.all(color: const Color(0xFFCCCCCC)),
-              ),
-              child: Text(
-                '${titles[i]}\n(visualization placeholder)',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF666666)),
-              ),
-            ),
-          ),
-        ),
-    ];
-  }
 }

@@ -8,3 +8,4 @@ export "minimap.dart";
 export "timelinelane.dart";
 export 'report_charts.dart';
 export 'report_template_sheet.dart';
+export 'report_export.dart';
