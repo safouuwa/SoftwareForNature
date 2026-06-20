@@ -755,7 +755,7 @@ class _ReportViewState extends State<ReportView> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            savedPath.isEmpty ? 'Export cancelled' : 'Saved $fileName.$ext',
+            savedPath.isEmpty ? 'Export cancelled' : 'Saved $fileName.$ext to downloads',
           ),
         ),
       );
