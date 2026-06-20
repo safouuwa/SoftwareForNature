@@ -142,7 +142,7 @@ class MainController extends ChangeNotifier {
     updateBaseTimeView(range);
     updateCurrentTimeView(range);
     collapsedCategories.remove(event.categoryId);
-    highlightedEvent = event;
+    markHighlightedEvent(event);
     notifyListeners();
     timelineRevealTick.value++;
   }
@@ -235,7 +235,7 @@ class MainController extends ChangeNotifier {
   void closeEventDetails() {
     detailsEvent = null;
     highlightedEvent = null;
-    resetMapView();
+    // resetMapView();, should not reset to help mobile viewers look at the location of an event
     notifyListeners();
   }
 
@@ -302,6 +302,7 @@ class MainController extends ChangeNotifier {
     _categories = [..._categories]..sort((a, b) => a.id.compareTo(b.id));
     collapsedCategories = {};
     zoomToLocation(LatLng(60.0, 65.0), zoom: 0);
+    resetFilters();
     notifyListeners();
   }
 
