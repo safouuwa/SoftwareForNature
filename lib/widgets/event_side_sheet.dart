@@ -45,7 +45,10 @@ class _EventSideSheet extends StatelessWidget {
             : Icons.add_location_alt_outlined,
         onClose: () => Navigator.of(context).pop(),
       ),
-      child: _EventForm(event: event, onDone: () => Navigator.of(context).pop()),
+      child: _EventForm(
+        event: event,
+        onDone: () => Navigator.of(context).pop(),
+      ),
     );
   }
 }
@@ -93,9 +96,18 @@ class _EventFormState extends State<_EventForm> {
       _mediaPath = event.mediapath.isEmpty ? null : event.mediapath;
       _loadTags(ctrl, event.id);
     } else {
-      _categoryId = ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
+      _categoryId = ctrl.categories.isNotEmpty
+          ? ctrl.categories.first.id
+          : null;
       _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
       _start = DateTime.now();
+      _start = DateTime(
+        _start.year,
+        _start.month,
+        _start.day,
+        _start.hour,
+        _start.minute,
+      );
       _end = _start.add(const Duration(hours: 2));
     }
   }
@@ -103,9 +115,11 @@ class _EventFormState extends State<_EventForm> {
   Future<void> _loadTags(MainController ctrl, int eventId) async {
     final ids = await ctrl.tagIdsForEvent(eventId);
     if (!mounted) return;
-    setState(() => _selectedTagIds
-      ..clear()
-      ..addAll(ids));
+    setState(
+      () => _selectedTagIds
+        ..clear()
+        ..addAll(ids),
+    );
   }
 
   @override
@@ -177,7 +191,9 @@ class _EventFormState extends State<_EventForm> {
       _toast('Pick a category and a group.');
       return;
     }
-    if (!_end.isAfter(_start)) {
+    if (_end.isBefore(_start)) {
+      print(_start);
+      print(_end);
       _toast('End must be after the start.');
       return;
     }
@@ -216,8 +232,9 @@ class _EventFormState extends State<_EventForm> {
     widget.onDone();
   }
 
-  void _toast(String message) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(message)));
+  void _toast(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
   String? get _titleError {
     if (!_submitted) return null;
@@ -256,8 +273,10 @@ class _EventFormState extends State<_EventForm> {
                     onChanged: (_) {
                       if (_submitted) setState(() {});
                     },
-                    decoration: sheetInputDecoration('Event title',
-                        errorText: _titleError),
+                    decoration: sheetInputDecoration(
+                      'Event title',
+                      errorText: _titleError,
+                    ),
                   ),
                 ),
                 SheetFieldLabel(
@@ -324,7 +343,8 @@ class _EventFormState extends State<_EventForm> {
                   child: _TagField(
                     selectedTagIds: _selectedTagIds,
                     newTagNames: _newTagNames,
-                    onAddExisting: (id) => setState(() => _selectedTagIds.add(id)),
+                    onAddExisting: (id) =>
+                        setState(() => _selectedTagIds.add(id)),
                     onAddNew: _addNewTag,
                     onRemoveExisting: (id) =>
                         setState(() => _selectedTagIds.remove(id)),
@@ -363,14 +383,13 @@ Widget _intDropdown({
   required int? value,
   required List<DropdownMenuItem<int>> items,
   required ValueChanged<int?> onChanged,
-}) =>
-    DropdownButtonFormField<int>(
-      initialValue: value,
-      isExpanded: true,
-      decoration: sheetInputDecoration(hint),
-      items: items,
-      onChanged: onChanged,
-    );
+}) => DropdownButtonFormField<int>(
+  initialValue: value,
+  isExpanded: true,
+  decoration: sheetInputDecoration(hint),
+  items: items,
+  onChanged: onChanged,
+);
 
 class _GroupItem extends StatelessWidget {
   const _GroupItem({required this.group});
@@ -384,8 +403,7 @@ class _GroupItem extends StatelessWidget {
         Container(
           width: 12,
           height: 12,
-          decoration:
-              BoxDecoration(color: group.color, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: group.color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
         Text(group.name),
@@ -449,8 +467,9 @@ class _MediaField extends StatelessWidget {
             foregroundColor: AppColors.purple,
             side: const BorderSide(color: AppColors.sheetBorder),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -464,13 +483,18 @@ class _MediaField extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, color: AppColors.sheetText),
+                      fontSize: 13,
+                      color: AppColors.sheetText,
+                    ),
                   ),
                 ),
                 GestureDetector(
                   onTap: onClear,
-                  child: const Icon(Icons.close,
-                      size: 16, color: AppColors.sheetMuted),
+                  child: const Icon(
+                    Icons.close,
+                    size: 16,
+                    color: AppColors.sheetMuted,
+                  ),
                 ),
               ],
             ),
@@ -518,10 +542,12 @@ class _TagField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allTags = context.watch<MainController>().tags;
-    final selectedExisting =
-        allTags.where((t) => selectedTagIds.contains(t.id)).toList();
-    final available =
-        allTags.where((t) => !selectedTagIds.contains(t.id)).toList();
+    final selectedExisting = allTags
+        .where((t) => selectedTagIds.contains(t.id))
+        .toList();
+    final available = allTags
+        .where((t) => !selectedTagIds.contains(t.id))
+        .toList();
     final takenNames = <String>{
       ...allTags.map((t) => t.name.toLowerCase()),
       ...newTagNames.map((n) => n.toLowerCase()),
@@ -538,7 +564,9 @@ class _TagField extends StatelessWidget {
           optionsBuilder: (query) {
             final lower = query.toLowerCase();
             final matches = available
-                .where((t) => lower.isEmpty || t.name.toLowerCase().contains(lower))
+                .where(
+                  (t) => lower.isEmpty || t.name.toLowerCase().contains(lower),
+                )
                 .map(_TagOption.existing)
                 .toList();
             // Offer "Add <query>" when the typed name isn't already a tag.
@@ -574,8 +602,10 @@ class _TagField extends StatelessWidget {
                 )
               : Text(
                   o.label,
-                  style:
-                      const TextStyle(fontSize: 14, color: AppColors.sheetText),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.sheetText,
+                  ),
                 ),
         ),
         if (hasChips) ...[
