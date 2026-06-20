@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 import 'data/repositories/category_repository_impl.dart';
+import 'data/repositories/comment_repository_impl.dart';
 import 'data/repositories/event_repository_impl.dart';
 import 'data/repositories/group_repository_impl.dart';
 import 'data/repositories/tag_repository_impl.dart';
@@ -25,7 +26,8 @@ class MainApp extends StatelessWidget {
         CategoryRepositoryImpl(),
         TagRepositoryImpl(),
         GroupRepositoryImpl(),
-        UserRepositoryImpl(),)),
+        UserRepositoryImpl(),
+        CommentRepositoryImpl())),
         ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
         child: const Scaffold(
           body: MainView(),)));

@@ -1,4 +1,3 @@
-/// Join row linking an event to a tag (the `event_tags` table).
 class EventTag {
   const EventTag({
     required this.id,
@@ -16,7 +15,6 @@ class EventTag {
         tagId:   map['tag_id'] as int,
       );
 
-  /// Column map for insert (excludes the auto-increment id).
   Map<String, Object?> toMap() => {
         'event_id': eventId,
         'tag_id':   tagId,

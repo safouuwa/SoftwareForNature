@@ -43,9 +43,6 @@ class MockSeed {
     }
   }
 
-  // 1 = Nature (volcanoes, earthquakes, wildfires)
-  // 2 = Wildlife (habitat loss, coral bleaching, glacier retreat)
-  // 3 = Climate (hurricanes, floods, droughts, cyclones)
   static Future<void> _seedCategories(Database db) async {
     for (final c in [
       {'id': 1, 'name': 'Nature',   'icon_path': 'assets/icons/nature.png'},
@@ -74,8 +71,6 @@ class MockSeed {
     String d(int daysOffset, int hour) =>
         DateTime(b.year, b.month, b.day + daysOffset, hour).toIso8601String();
 
-    // Events at Iceland share the same coordinates → multi-event pin
-    // Events at Japan share the same coordinates → multi-event pin
     for (final e in [
       {
         'id': 1, 'title': 'Etna Lava Flow',
@@ -133,7 +128,6 @@ class MockSeed {
         'mediapath': '', 'created_by_id': 3, 'group_id': 1,
         'lat': '-33.86', 'lng': '151.21',
       },
-      // Iceland – 2 events at the same pin
       {
         'id': 9, 'title': 'Fagradalsfjall Eruption Watch',
         'description': 'Continuous fissure eruption on the Reykjanes Peninsula monitored around the clock.',
@@ -141,7 +135,6 @@ class MockSeed {
         'mediapath': '', 'created_by_id': 1, 'group_id': 1,
         'lat': '64.86', 'lng': '-23.56',
       },
-      // Japan – 3 events at the same pin
       {
         'id': 10, 'title': 'Tohoku Fault Seismic Survey',
         'description': 'High-resolution seismic survey along the Japan Trench subduction zone.',
@@ -199,7 +192,6 @@ class MockSeed {
         'mediapath': '', 'created_by_id': 2, 'group_id': 2,
         'lat': '14.60', 'lng': '121.00',
       },
-      // Iceland second event – same pin as id 9
       {
         'id': 18, 'title': 'Reykjanes Magma Intrusion',
         'description': 'Dike intrusion detected by GPS and InSAR — possible precursor to a new fissure opening.',
@@ -207,7 +199,6 @@ class MockSeed {
         'mediapath': '', 'created_by_id': 3, 'group_id': 2,
         'lat': '64.86', 'lng': '-23.56',
       },
-      // Japan second and third events – same pin as id 10
       {
         'id': 19, 'title': 'Kuroshio Subduction Monitor',
         'description': 'Long-term GPS buoy network tracking plate convergence along the Japan Trench.',
@@ -223,35 +214,37 @@ class MockSeed {
         'lat': '38.30', 'lng': '142.37',
       },
     ]) {
+      // Seed a creation date so exports have something sensible to show.
+      e.putIfAbsent('created_at', () => e['startdate']!);
       await db.insert('events', e);
     }
   }
 
   static Future<void> _seedEventTags(Database db) async {
     for (final l in [
-      {'event_id': 1,  'tag_id': 6}, // Etna              → active
-      {'event_id': 1,  'tag_id': 4}, // Etna              → geological
-      {'event_id': 2,  'tag_id': 1}, // Hurricane         → urgent
-      {'event_id': 2,  'tag_id': 5}, // Hurricane         → climate
-      {'event_id': 3,  'tag_id': 3}, // Yellowstone       → high-risk
-      {'event_id': 3,  'tag_id': 4}, // Yellowstone       → geological
-      {'event_id': 4,  'tag_id': 6}, // Kilauea           → active
-      {'event_id': 5,  'tag_id': 1}, // Bengal Cyclone    → urgent
-      {'event_id': 5,  'tag_id': 5}, // Bengal Cyclone    → climate
-      {'event_id': 6,  'tag_id': 1}, // Siberian Fire     → urgent
-      {'event_id': 6,  'tag_id': 5}, // Siberian Fire     → climate
-      {'event_id': 7,  'tag_id': 6}, // Krakatoa          → active
-      {'event_id': 7,  'tag_id': 3}, // Krakatoa          → high-risk
-      {'event_id': 8,  'tag_id': 1}, // NSW Bushfire      → urgent
-      {'event_id': 9,  'tag_id': 2}, // Fagradalsfjall    → monitoring
-      {'event_id': 9,  'tag_id': 6}, // Fagradalsfjall    → active
-      {'event_id': 10, 'tag_id': 2}, // Tohoku Survey     → monitoring
-      {'event_id': 10, 'tag_id': 4}, // Tohoku Survey     → geological
-      {'event_id': 13, 'tag_id': 5}, // Maldives          → climate
-      {'event_id': 15, 'tag_id': 5}, // Greenland         → climate
-      {'event_id': 16, 'tag_id': 3}, // Tonga             → high-risk
-      {'event_id': 18, 'tag_id': 3}, // Reykjanes         → high-risk
-      {'event_id': 18, 'tag_id': 2}, // Reykjanes         → monitoring
+      {'event_id': 1,  'tag_id': 6},
+      {'event_id': 1,  'tag_id': 4},
+      {'event_id': 2,  'tag_id': 1},
+      {'event_id': 2,  'tag_id': 5},
+      {'event_id': 3,  'tag_id': 3},
+      {'event_id': 3,  'tag_id': 4},
+      {'event_id': 4,  'tag_id': 6},
+      {'event_id': 5,  'tag_id': 1},
+      {'event_id': 5,  'tag_id': 5},
+      {'event_id': 6,  'tag_id': 1},
+      {'event_id': 6,  'tag_id': 5},
+      {'event_id': 7,  'tag_id': 6},
+      {'event_id': 7,  'tag_id': 3},
+      {'event_id': 8,  'tag_id': 1},
+      {'event_id': 9,  'tag_id': 2},
+      {'event_id': 9,  'tag_id': 6},
+      {'event_id': 10, 'tag_id': 2},
+      {'event_id': 10, 'tag_id': 4},
+      {'event_id': 13, 'tag_id': 5},
+      {'event_id': 15, 'tag_id': 5},
+      {'event_id': 16, 'tag_id': 3},
+      {'event_id': 18, 'tag_id': 3},
+      {'event_id': 18, 'tag_id': 2},
     ]) {
       await db.insert('event_tags', l);
     }

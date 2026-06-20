@@ -11,6 +11,8 @@ class Event {
     required this.groupId,
     required this.lat,
     required this.lng,
+    this.isDeleted = false,
+    this.createdAt,
   });
 
   final int id;
@@ -25,6 +27,14 @@ class Event {
   final String lat;
   final String lng;
 
+  /// Soft-delete flag: hidden everywhere but kept in the database for recovery.
+  final bool isDeleted;
+
+  /// When the event was first created. Null only for rows predating this field.
+  final DateTime? createdAt;
+
+  bool get hasImage => mediapath.trim().isNotEmpty;
+
   factory Event.fromMap(Map<String, Object?> map) => Event(
         id:          map['id'] as int,
         title:       map['title'] as String,
@@ -37,9 +47,12 @@ class Event {
         groupId:     map['group_id'] as int,
         lat:         map['lat'] as String,
         lng:         map['lng'] as String,
+        isDeleted:   (map['is_deleted'] as int? ?? 0) == 1,
+        createdAt:   map['created_at'] == null
+            ? null
+            : DateTime.parse(map['created_at'] as String),
       );
 
-  /// Column map for insert/update (excludes the auto-increment id).
   Map<String, Object?> toMap() => {
         'title':         title,
         'description':   description,
@@ -51,6 +64,8 @@ class Event {
         'group_id':      groupId,
         'lat':           lat,
         'lng':           lng,
+        'is_deleted':    isDeleted ? 1 : 0,
+        'created_at':    createdAt?.toIso8601String(),
       };
 
   Event copyWith({
@@ -65,6 +80,8 @@ class Event {
     int? groupId,
     String? lat,
     String? lng,
+    bool? isDeleted,
+    DateTime? createdAt,
   }) =>
       Event(
         id:          id ?? this.id,
@@ -78,5 +95,7 @@ class Event {
         groupId:     groupId ?? this.groupId,
         lat:         lat ?? this.lat,
         lng:         lng ?? this.lng,
+        isDeleted:   isDeleted ?? this.isDeleted,
+        createdAt:   createdAt ?? this.createdAt,
       );
 }

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
 import '../models/models.dart';
@@ -171,7 +170,7 @@ class TimelineLane extends StatelessWidget {
                         height: rowHeight,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: Colors.grey.shade300,
                           ),
                           child: collapsed
                               ? Padding(
@@ -312,25 +311,22 @@ class EventWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = (event != null && controller.isHighlighted(event!))
-        ? Colors.black
-        : group?.color ?? Colors.grey;
+    final highlighted = event != null && controller.isHighlighted(event!);
+    final color = group?.color ?? Colors.grey;
 
     if (isInstant) {
       return InkWell(
-        onTap: () => {
-          controller.markHighlightedEvent(event!),
-          controller.zoomToLocation(
-            LatLng(double.parse(event!.lat), double.parse(event!.lng)),
-          ),
-        },
+        onTap: () => controller.toggleEventSelection(event!),
         customBorder: const CircleBorder(),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
+            border: Border.all(
+              color: Colors.white,
+              width: highlighted ? 3 : 2,
+            ),
           ),
           alignment: Alignment.center,
           child: _buildCheckbox(),
@@ -339,12 +335,7 @@ class EventWidget extends StatelessWidget {
     }
 
     return InkWell(
-      onTap: () => {
-        controller.markHighlightedEvent(event!),
-        controller.zoomToLocation(
-          LatLng(double.parse(event!.lat), double.parse(event!.lng)),
-        ),
-      },
+      onTap: () => controller.toggleEventSelection(event!),
       child: Container(
         height: 50,
         margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
@@ -354,6 +345,13 @@ class EventWidget extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(8),
         ),
+        // Painted over the pill without affecting layout, so the ring adds no inset.
+        foregroundDecoration: highlighted
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white, width: 3),
+              )
+            : null,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final available = constraints.maxWidth;
@@ -386,11 +384,20 @@ class EventWidget extends StatelessWidget {
                           Icon(Icons.arrow_back, color: Colors.red),
                         if (event!.enddate.isAfter(controller.baseTimeView.end))
                           Icon(Icons.arrow_forward, color: Colors.red),
-                        // These icons are placeholders — not yet driven by
-                        // whether the event actually has comments/media.
-                        Icon(Icons.comment),
-                        Icon(Icons.video_camera_back),
-                        Icon(Icons.attachment),
+                        if (event!.hasImage) const Icon(Icons.image),
+                        if (controller.commentCount(event!) > 0) ...[
+                          const Icon(Icons.comment),
+                          Text(
+                            controller.commentCount(event!) > 9
+                                ? '9+'
+                                : '${controller.commentCount(event!)}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
                     ],
                   ),

@@ -1,5 +1,4 @@
-/// Shared configuration for the CartoDB "light" basemap used by every map in
-/// the app, so the tile source only has to be changed in one place.
+/// Shared CartoDB "light" basemap config, so the tile source lives in one place.
 class MapConfig {
   MapConfig._();
 

@@ -1,14 +1,13 @@
 import 'dart:math' show log;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../widgets/advanced_map_marker.dart';
+import '../widgets/event_details_panel.dart';
 import '../widgets/map_group_legend.dart';
 import '../widgets/standard_map_marker.dart';
 
@@ -25,22 +24,11 @@ class _MapViewState extends State<MapView> {
   double _minZoom = 2.0;
   double _lastKnownDimension = 0;
 
-  // Defer minZoom updates to after the frame so flutter_map never receives
-  // new MapOptions while the camera violates the new constraints.
-  //
-  // minZoom is derived from the LARGER of width/height: the world is square
-  // (256 * 2^zoom px on both axes) and CameraConstraint.contain spans nearly
-  // the full Mercator range on both axes, so the binding dimension can be
-  // either one. Using only width let a tall (e.g. fullscreen) viewport exceed
-  // the world's height, forcing contain to shift the camera and tripping the
-  // `constrain(camera) == camera` assertion in flutter_map.
-  //
-  // The +0.25 is a safety margin: log2(dimension / 256) is the EXACT zoom at
-  // which the world is the same pixel size as the viewport. At that boundary
-  // CameraConstraint.contain has zero slack, so floating-point rounding makes
-  // constrain() shift the camera by a sub-pixel and the (exact-equality)
-  // assertion in flutter_map fails. The margin makes the world strictly larger
-  // than the viewport so contain is a true no-op and the assertion holds.
+  // Defers minZoom updates to after the frame so flutter_map never sees new
+  // MapOptions while the camera violates them. minZoom uses the larger of
+  // width/height, and +0.25 keeps the world strictly larger than the viewport
+  // so CameraConstraint.contain stays a no-op and flutter_map's exact-equality
+  // assertion holds.
   void _scheduleMinZoomUpdate(double width, double height) {
     final dimension = width > height ? width : height;
     if (dimension == _lastKnownDimension) return;
@@ -50,20 +38,12 @@ class _MapViewState extends State<MapView> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Clamp camera zoom to the new minimum before updating options so the
-      // constraint assertion in flutter_map is satisfied on the next rebuild.
+      // Clamp camera zoom to the new minimum before the rebuild.
       try {
         final controller = widget.mainController.flutterMapController;
         if (controller.camera.zoom < newMinZoom) {
-          // Forced zoom-out (e.g. the viewport grew on fullscreen): at the new
-          // minimum the whole world barely fits, so the valid range for the
-          // camera center collapses to a tiny window. Re-center on the middle
-          // of the constraint bounds — LatLng(0, 0) projects to the exact
-          // midpoint of that window, so it sits strictly inside the range and
-          // ContainCamera.constrain() is a true no-op. Moving to the current
-          // center instead lands the camera on the window's edge, where the
-          // unproject/project round-trip rounds back outside and trips
-          // flutter_map's `constrain(camera) == camera` assertion.
+          // Re-center on LatLng(0,0): at the new minimum the valid center range
+          // collapses, and the midpoint keeps constrain() a no-op.
           controller.move(const LatLng(0, 0), newMinZoom);
         }
       } catch (_) {}
@@ -180,6 +160,31 @@ class _MapViewState extends State<MapView> {
                       ],
                     ),
                   ),
+                  Consumer<MainController>(
+                    builder: (context, ctrl, _) {
+                      final event = ctrl.detailsEvent;
+                      if (event == null) return const SizedBox.shrink();
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.translucent,
+                              onTap: ctrl.dismissEventDetails,
+                            ),
+                          ),
+                          Positioned(
+                            top: 16,
+                            right: 16,
+                            bottom: 16,
+                            child: Align(
+                              alignment: Alignment.topRight,
+                              child: EventDetailsPanel(event: event),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               );
             },
@@ -227,10 +232,8 @@ class _MapViewState extends State<MapView> {
           currentIndex: controller.currentIndexForLocation(point.toString()),
           totalEvents: controller.eventsForLocation(point).length,
           onNavigate: (dir) => controller.navigateMarker(point, dir),
-          onTap: () => {
-            controller.zoomToLocation(point),
-            controller.markHighlightedEvent(event),
-          },
+          onTap: () =>
+              controller.toggleEventSelection(event, revealInTimeline: true),
         ),
       );
     }
@@ -247,10 +250,8 @@ class _MapViewState extends State<MapView> {
         rangeStart: controller.baseTimeView.start,
         rangeEnd: controller.baseTimeView.end,
         groupColor: groupColor,
-        onTap: () => {
-          controller.zoomToLocation(point),
-          controller.markHighlightedEvent(event),
-        },
+        onTap: () =>
+            controller.toggleEventSelection(event, revealInTimeline: true),
       ),
     );
   }

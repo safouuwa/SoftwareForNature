@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
+import 'package:sqflite/sqflite.dart' show getDatabasesPath;
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
@@ -10,12 +13,14 @@ import 'event_location_field.dart';
 import 'side_sheet/side_sheet.dart';
 
 const _kSheetWidth = 380.0;
+const _kMaxTitleLength = 30;
 
 // TODO: replace with the signed-in user once auth exists.
 const _kPlaceholderCreatorId = 1;
 
-void showEventSideSheet(BuildContext context) {
-  showSideSheet(context, const _EventSideSheet());
+/// Opens the event side sheet; pass [event] to edit, omit to create.
+void showEventSideSheet(BuildContext context, {Event? event}) {
+  showSideSheet(context, _EventSideSheet(event: event));
 }
 
 String _fmtDateTime(DateTime d) {
@@ -24,26 +29,35 @@ String _fmtDateTime(DateTime d) {
 }
 
 class _EventSideSheet extends StatelessWidget {
-  const _EventSideSheet();
+  const _EventSideSheet({this.event});
+
+  final Event? event;
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = event != null;
     return SideSheetScaffold(
       width: _kSheetWidth,
       header: SheetHeader(
-        title: 'Create Event',
-        icon: Icons.add_location_alt_outlined,
+        title: isEditing ? 'Edit Event' : 'Create Event',
+        icon: isEditing
+            ? Icons.edit_location_alt_outlined
+            : Icons.add_location_alt_outlined,
         onClose: () => Navigator.of(context).pop(),
       ),
-      child: _EventForm(onDone: () => Navigator.of(context).pop()),
+      child: _EventForm(
+        event: event,
+        onDone: () => Navigator.of(context).pop(),
+      ),
     );
   }
 }
 
 class _EventForm extends StatefulWidget {
-  const _EventForm({required this.onDone});
+  const _EventForm({required this.onDone, this.event});
 
   final VoidCallback onDone;
+  final Event? event;
 
   @override
   State<_EventForm> createState() => _EventFormState();
@@ -64,14 +78,48 @@ class _EventFormState extends State<_EventForm> {
   bool _submitted = false;
   bool _saving = false;
 
+  bool get _isEditing => widget.event != null;
+
   @override
   void initState() {
     super.initState();
     final ctrl = context.read<MainController>();
-    _categoryId = ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
-    _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
-    _start = DateTime.now();
-    _end = _start.add(const Duration(hours: 2));
+    final event = widget.event;
+    if (event != null) {
+      _titleController.text = event.title;
+      _descriptionController.text = event.description;
+      _categoryId = event.categoryId;
+      _groupId = event.groupId;
+      _start = event.startdate;
+      _end = event.enddate;
+      _location = LatLng(double.parse(event.lat), double.parse(event.lng));
+      _mediaPath = event.mediapath.isEmpty ? null : event.mediapath;
+      _loadTags(ctrl, event.id);
+    } else {
+      _categoryId = ctrl.categories.isNotEmpty
+          ? ctrl.categories.first.id
+          : null;
+      _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
+      _start = DateTime.now();
+      _start = DateTime(
+        _start.year,
+        _start.month,
+        _start.day,
+        _start.hour,
+        _start.minute,
+      );
+      _end = _start.add(const Duration(hours: 2));
+    }
+  }
+
+  Future<void> _loadTags(MainController ctrl, int eventId) async {
+    final ids = await ctrl.tagIdsForEvent(eventId);
+    if (!mounted) return;
+    setState(
+      () => _selectedTagIds
+        ..clear()
+        ..addAll(ids),
+    );
   }
 
   @override
@@ -114,7 +162,15 @@ class _EventFormState extends State<_EventForm> {
 
   Future<void> _pickMedia() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (image != null) setState(() => _mediaPath = image.path);
+    if (image == null) return;
+    // image_picker stores in a temp cache the OS clears, so copy into a
+    // persistent media folder next to the database.
+    final mediaDir = Directory(p.join(await getDatabasesPath(), 'media'));
+    await mediaDir.create(recursive: true);
+    final filename =
+        '${DateTime.now().millisecondsSinceEpoch}${p.extension(image.path)}';
+    final saved = await File(image.path).copy(p.join(mediaDir.path, filename));
+    if (mounted) setState(() => _mediaPath = saved.path);
   }
 
   void _addNewTag(String name) {
@@ -128,45 +184,67 @@ class _EventFormState extends State<_EventForm> {
   Future<void> _save() async {
     setState(() => _submitted = true);
     final title = _titleController.text.trim();
-    if (title.isEmpty || _location == null) return;
+    if (title.isEmpty || title.length > _kMaxTitleLength || _location == null) {
+      return;
+    }
     if (_categoryId == null || _groupId == null) {
       _toast('Pick a category and a group.');
       return;
     }
-    if (!_end.isAfter(_start)) {
+    if (_end.isBefore(_start)) {
+      print(_start);
+      print(_end);
       _toast('End must be after the start.');
       return;
     }
 
+    final original = widget.event;
     final event = Event(
-      id: 0,
+      id: original?.id ?? 0,
       title: title,
       description: _descriptionController.text.trim(),
       categoryId: _categoryId!,
       startdate: _start,
       enddate: _end,
       mediapath: _mediaPath ?? '',
-      createdById: _kPlaceholderCreatorId,
+      createdById: original?.createdById ?? _kPlaceholderCreatorId,
       groupId: _groupId!,
       lat: _location!.latitude.toStringAsFixed(5),
       lng: _location!.longitude.toStringAsFixed(5),
+      createdAt: original?.createdAt,
     );
 
     setState(() => _saving = true);
-    await context.read<MainController>().createEvent(
-          event,
-          tagIds: _selectedTagIds.toList(),
-          newTagNames: _newTagNames,
-        );
+    final ctrl = context.read<MainController>();
+    if (_isEditing) {
+      await ctrl.updateEvent(
+        event,
+        tagIds: _selectedTagIds.toList(),
+        newTagNames: _newTagNames,
+      );
+    } else {
+      await ctrl.createEvent(
+        event,
+        tagIds: _selectedTagIds.toList(),
+        newTagNames: _newTagNames,
+      );
+    }
     widget.onDone();
   }
 
-  void _toast(String message) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(message)));
+  void _toast(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
-  String? get _titleError => _submitted && _titleController.text.trim().isEmpty
-      ? 'Title is required.'
-      : null;
+  String? get _titleError {
+    if (!_submitted) return null;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) return 'Title is required.';
+    if (title.length > _kMaxTitleLength) {
+      return 'Title must be $_kMaxTitleLength characters or fewer.';
+    }
+    return null;
+  }
 
   String? get _locationError =>
       _submitted && _location == null ? 'Tap the map to set a location.' : null;
@@ -190,14 +268,15 @@ class _EventFormState extends State<_EventForm> {
                   'Title',
                   child: TextField(
                     controller: _titleController,
-                    maxLength: 25,
+                    maxLength: _kMaxTitleLength,
                     textCapitalization: TextCapitalization.sentences,
-                    // Refresh the inline error live once a save was attempted.
                     onChanged: (_) {
                       if (_submitted) setState(() {});
                     },
-                    decoration: sheetInputDecoration('Event title',
-                        errorText: _titleError),
+                    decoration: sheetInputDecoration(
+                      'Event title',
+                      errorText: _titleError,
+                    ),
                   ),
                 ),
                 SheetFieldLabel(
@@ -264,7 +343,8 @@ class _EventFormState extends State<_EventForm> {
                   child: _TagField(
                     selectedTagIds: _selectedTagIds,
                     newTagNames: _newTagNames,
-                    onAddExisting: (id) => setState(() => _selectedTagIds.add(id)),
+                    onAddExisting: (id) =>
+                        setState(() => _selectedTagIds.add(id)),
                     onAddNew: _addNewTag,
                     onRemoveExisting: (id) =>
                         setState(() => _selectedTagIds.remove(id)),
@@ -288,7 +368,7 @@ class _EventFormState extends State<_EventForm> {
         Padding(
           padding: const EdgeInsets.all(20),
           child: SheetSubmitButton(
-            label: 'Create Event',
+            label: _isEditing ? 'Save Changes' : 'Create Event',
             busy: _saving,
             onPressed: _save,
           ),
@@ -303,14 +383,13 @@ Widget _intDropdown({
   required int? value,
   required List<DropdownMenuItem<int>> items,
   required ValueChanged<int?> onChanged,
-}) =>
-    DropdownButtonFormField<int>(
-      initialValue: value,
-      isExpanded: true,
-      decoration: sheetInputDecoration(hint),
-      items: items,
-      onChanged: onChanged,
-    );
+}) => DropdownButtonFormField<int>(
+  initialValue: value,
+  isExpanded: true,
+  decoration: sheetInputDecoration(hint),
+  items: items,
+  onChanged: onChanged,
+);
 
 class _GroupItem extends StatelessWidget {
   const _GroupItem({required this.group});
@@ -324,8 +403,7 @@ class _GroupItem extends StatelessWidget {
         Container(
           width: 12,
           height: 12,
-          decoration:
-              BoxDecoration(color: group.color, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: group.color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
         Text(group.name),
@@ -389,8 +467,9 @@ class _MediaField extends StatelessWidget {
             foregroundColor: AppColors.purple,
             side: const BorderSide(color: AppColors.sheetBorder),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -404,13 +483,18 @@ class _MediaField extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, color: AppColors.sheetText),
+                      fontSize: 13,
+                      color: AppColors.sheetText,
+                    ),
                   ),
                 ),
                 GestureDetector(
                   onTap: onClear,
-                  child: const Icon(Icons.close,
-                      size: 16, color: AppColors.sheetMuted),
+                  child: const Icon(
+                    Icons.close,
+                    size: 16,
+                    color: AppColors.sheetMuted,
+                  ),
                 ),
               ],
             ),
@@ -458,10 +542,12 @@ class _TagField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allTags = context.watch<MainController>().tags;
-    final selectedExisting =
-        allTags.where((t) => selectedTagIds.contains(t.id)).toList();
-    final available =
-        allTags.where((t) => !selectedTagIds.contains(t.id)).toList();
+    final selectedExisting = allTags
+        .where((t) => selectedTagIds.contains(t.id))
+        .toList();
+    final available = allTags
+        .where((t) => !selectedTagIds.contains(t.id))
+        .toList();
     final takenNames = <String>{
       ...allTags.map((t) => t.name.toLowerCase()),
       ...newTagNames.map((n) => n.toLowerCase()),
@@ -478,7 +564,9 @@ class _TagField extends StatelessWidget {
           optionsBuilder: (query) {
             final lower = query.toLowerCase();
             final matches = available
-                .where((t) => lower.isEmpty || t.name.toLowerCase().contains(lower))
+                .where(
+                  (t) => lower.isEmpty || t.name.toLowerCase().contains(lower),
+                )
                 .map(_TagOption.existing)
                 .toList();
             // Offer "Add <query>" when the typed name isn't already a tag.
@@ -514,8 +602,10 @@ class _TagField extends StatelessWidget {
                 )
               : Text(
                   o.label,
-                  style:
-                      const TextStyle(fontSize: 14, color: AppColors.sheetText),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.sheetText,
+                  ),
                 ),
         ),
         if (hasChips) ...[

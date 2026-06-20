@@ -24,7 +24,7 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 3,
+      version: 5,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -32,6 +32,24 @@ class DatabaseHelper {
         await MockSeed.seed(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
+        // From v3 onward we migrate in place to preserve existing data. The
+        // column checks keep this idempotent even if branch history has left the
+        // schema and user_version out of sync.
+        if (oldVersion >= 3) {
+          await _addColumnIfMissing(
+            db, 'events', 'is_deleted', 'INTEGER NOT NULL DEFAULT 0',
+          );
+          // v4 → v5 adds events.created_at, backfilled from the start date.
+          final added = await _addColumnIfMissing(
+            db, 'events', 'created_at', 'TEXT',
+          );
+          if (added) {
+            await db.execute(
+              'UPDATE events SET created_at = startdate WHERE created_at IS NULL',
+            );
+          }
+          return;
+        }
         await db.execute('PRAGMA foreign_keys = OFF');
         for (final t in [
           'comments', 'event_tags', 'events', 'tags',
@@ -44,6 +62,22 @@ class DatabaseHelper {
         await MockSeed.seed(db);
       },
     );
+  }
+
+  /// Adds [column] to [table] only if it isn't already present. Returns whether
+  /// the column was added. Guards against re-running migrations on a schema that
+  /// already has the column (e.g. after switching branches).
+  Future<bool> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final info = await db.rawQuery("PRAGMA table_info('$table')");
+    final exists = info.any((row) => row['name'] == column);
+    if (exists) return false;
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    return true;
   }
 
   Future<void> _createTables(Database db) async {
@@ -62,7 +96,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Many-to-many: users ↔ groups
     await db.execute('''
       CREATE TABLE user_groups (
         id       INTEGER PRIMARY KEY,
@@ -99,11 +132,12 @@ class DatabaseHelper {
         created_by_id INTEGER NOT NULL REFERENCES users(id),
         group_id      INTEGER NOT NULL REFERENCES groups(id),
         lat           TEXT    NOT NULL,
-        lng           TEXT    NOT NULL
+        lng           TEXT    NOT NULL,
+        is_deleted    INTEGER NOT NULL DEFAULT 0,
+        created_at    TEXT
       )
     ''');
 
-    // Many-to-many: events ↔ tags
     await db.execute('''
       CREATE TABLE event_tags (
         id       INTEGER PRIMARY KEY,
