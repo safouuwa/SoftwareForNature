@@ -168,8 +168,8 @@ class _EventFormState extends State<_EventForm> {
     final picked = await showBoardDateTimePickerForDateTime(
       context: context,
       initialDate: initial,
-      minimumDate: DateTime(2000),
-      maximumDate: DateTime(2100, 12, 31),
+      minimumDate: isStart ? DateTime(2000) : initial,
+      maximumDate: isStart ? _end : DateTime(2100, 12, 31),
       options: _boardPickerOptions,
     );
     if (picked == null || !mounted) return;
@@ -215,8 +215,6 @@ class _EventFormState extends State<_EventForm> {
       return;
     }
     if (_end.isBefore(_start)) {
-      print(_start);
-      print(_end);
       _toast('End must be after the start.');
       return;
     }
