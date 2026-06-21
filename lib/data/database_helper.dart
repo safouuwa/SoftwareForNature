@@ -24,7 +24,7 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 5,
+      version: 6,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -48,6 +48,10 @@ class DatabaseHelper {
               'UPDATE events SET created_at = startdate WHERE created_at IS NULL',
             );
           }
+          // v5 → v6: rename placeholder groups, add new groups/categories/tags.
+          if (oldVersion < 6) {
+            await _migrateV6(db);
+          }
           return;
         }
         await db.execute('PRAGMA foreign_keys = OFF');
@@ -62,6 +66,64 @@ class DatabaseHelper {
         await MockSeed.seed(db);
       },
     );
+  }
+
+  Future<void> _migrateV6(Database db) async {
+    // Rename the two placeholder groups in place.
+    await db.execute("UPDATE groups SET name='Volcanology'   WHERE id=1 AND name='GROUP 1'");
+    await db.execute("UPDATE groups SET name='Climate Watch' WHERE id=2 AND name='GROUP 2'");
+
+    // Add new groups (skip if already present from a prior run).
+    for (final g in [
+      {'id': 3, 'name': 'Marine Research',     'color': 0xFF14B8A6},
+      {'id': 4, 'name': 'Wildlife Survey',     'color': 0xFF22C55E},
+      {'id': 5, 'name': 'Seismic Lab',         'color': 0xFFF59E0B},
+      {'id': 6, 'name': 'Atmospheric Science', 'color': 0xFF3B82F6},
+    ]) {
+      await db.execute(
+        'INSERT OR IGNORE INTO groups (id, name, color) VALUES (?, ?, ?)',
+        [g['id'], g['name'], g['color']],
+      );
+    }
+
+    // Assign users to new groups.
+    for (final m in [
+      [1, 3], [3, 3], [2, 4], [4, 4],
+      [1, 5], [4, 5], [2, 6], [3, 6],
+    ]) {
+      await db.execute(
+        'INSERT OR IGNORE INTO user_groups (user_id, group_id) VALUES (?, ?)',
+        m,
+      );
+    }
+
+    // Rename category 1 and add new categories.
+    await db.execute("UPDATE categories SET name='Geology' WHERE id=1 AND name='Nature'");
+    for (final c in [
+      {'id': 4, 'name': 'Marine',    'icon_path': 'assets/icons/nature.png'},
+      {'id': 5, 'name': 'Hydrology', 'icon_path': 'assets/icons/nature.png'},
+      {'id': 6, 'name': 'Wildfire',  'icon_path': 'assets/icons/nature.png'},
+    ]) {
+      await db.execute(
+        'INSERT OR IGNORE INTO categories (id, name, icon_path) VALUES (?, ?, ?)',
+        [c['id'], c['name'], c['icon_path']],
+      );
+    }
+
+    // Add new tags.
+    for (final t in [
+      {'id': 7,  'name': 'flood'},
+      {'id': 8,  'name': 'eruption'},
+      {'id': 9,  'name': 'seismic'},
+      {'id': 10, 'name': 'endangered'},
+      {'id': 11, 'name': 'drought'},
+      {'id': 12, 'name': 'migration'},
+    ]) {
+      await db.execute(
+        'INSERT OR IGNORE INTO tags (id, name) VALUES (?, ?)',
+        [t['id'], t['name']],
+      );
+    }
   }
 
   /// Adds [column] to [table] only if it isn't already present. Returns whether

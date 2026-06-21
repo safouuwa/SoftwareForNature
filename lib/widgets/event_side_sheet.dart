@@ -130,6 +130,15 @@ class _EventFormState extends State<_EventForm> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isEditing) return;
+    final ctrl = context.read<MainController>();
+    _categoryId ??= ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
+    _groupId ??= ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
