@@ -16,7 +16,10 @@ class TopBarView extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 12, right: 12, top: 12),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TimeRangeSelector(
                 initialAnchor: mainController.currentTimeView.start,
@@ -24,18 +27,9 @@ class TopBarView extends StatelessWidget {
                 onChange: (anchor, preset, end) =>
                     applyPreset(mainController, anchor, preset, end),
               ),
-              const SizedBox(width: 8),
               _FilterEventsButton(),
-              const SizedBox(width: 8),
-              Flexible(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: const _SearchField(),
-                ),
-              ),
-              const Spacer(),
+              const SizedBox(width: 220, child: _SearchField()),
               _ManageGroupsButton(),
-              const SizedBox(width: 8),
               _ExportEventsButton(),
               _ManageEventsButton(),
               Padding(
@@ -179,14 +173,11 @@ class _ExportEventsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = context.watch<MainController>().selectedEvents.length;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: _ToolbarButton(
-        icon: Icons.ios_share,
-        label: count > 0 ? 'Export ($count)' : 'Export',
-        enabled: count > 0,
-        onTap: () => showExportEventsSideSheet(context),
-      ),
+    return _ToolbarButton(
+      icon: Icons.ios_share,
+      label: count > 0 ? 'Export ($count)' : 'Export',
+      enabled: count > 0,
+      onTap: () => showExportEventsSideSheet(context),
     );
   }
 }
