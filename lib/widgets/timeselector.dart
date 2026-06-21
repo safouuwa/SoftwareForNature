@@ -679,12 +679,11 @@ class CustomRangePanel extends StatefulWidget {
   State<CustomRangePanel> createState() => _CustomRangePanelState();
 }
 
-enum _EditTarget { start, end }
 
 class _CustomRangePanelState extends State<CustomRangePanel> {
   late DateTime _start = widget.initialStart;
   late DateTime _end = widget.initialEnd;
-  _EditTarget _editing = _EditTarget.start;
+  bool _editingStart = true;
 
   String _fmtDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
@@ -692,11 +691,11 @@ class _CustomRangePanelState extends State<CustomRangePanel> {
   String _fmtTime(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  DateTime get _editingDate => _editing == _EditTarget.start ? _start : _end;
+  DateTime get _editingDate => _editingStart ? _start : _end;
 
   void _applyDate(DateTime picked) {
     setState(() {
-      if (_editing == _EditTarget.start) {
+      if (_editingStart) {
         _start =
             DateTime(picked.year, picked.month, picked.day, _start.hour, _start.minute);
       } else {
@@ -708,7 +707,7 @@ class _CustomRangePanelState extends State<CustomRangePanel> {
 
   void _applyTime(int hour, int minute) {
     setState(() {
-      if (_editing == _EditTarget.start) {
+      if (_editingStart) {
         _start = DateTime(_start.year, _start.month, _start.day, hour, minute);
       } else {
         _end = DateTime(_end.year, _end.month, _end.day, hour, minute);
@@ -747,15 +746,15 @@ class _CustomRangePanelState extends State<CustomRangePanel> {
                 _rangeRow(
                   label: 'Start',
                   date: _start,
-                  isActive: _editing == _EditTarget.start,
-                  onSelect: () => setState(() => _editing = _EditTarget.start),
+                  isActive: _editingStart,
+                  onSelect: () => setState(() => _editingStart = true),
                 ),
                 const SizedBox(height: 12),
                 _rangeRow(
                   label: 'End',
                   date: _end,
-                  isActive: _editing == _EditTarget.end,
-                  onSelect: () => setState(() => _editing = _EditTarget.end),
+                  isActive: _editingStart == false,
+                  onSelect: () => setState(() => _editingStart = false),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -792,7 +791,7 @@ class _CustomRangePanelState extends State<CustomRangePanel> {
               border: Border(left: BorderSide(color: Colors.grey)),
             ),
             child: CalendarPanel(
-              key: ValueKey(_editing),
+              key: ValueKey(_editingStart),
               initialMonth: _editingDate,
               selected: _editingDate,
               preset: TimePreset.day,
