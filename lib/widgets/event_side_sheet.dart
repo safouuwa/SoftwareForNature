@@ -87,10 +87,12 @@ class _EventFormState extends State<_EventForm> {
 
   bool get _isEditing => widget.event != null;
 
+  late final MainController _controller;
+
   @override
   void initState() {
     super.initState();
-    final ctrl = context.read<MainController>();
+    final ctrl = _controller = context.read<MainController>();
     final event = widget.event;
     if (event != null) {
       _titleController.text = event.title;
@@ -128,7 +130,7 @@ class _EventFormState extends State<_EventForm> {
   }
 
   void _onControllerChanged() {
-    final ctrl = context.read<MainController>();
+    final ctrl = _controller;
     if (!ctrl.loading) {
       ctrl.removeListener(_onControllerChanged);
       if (!mounted) return;
@@ -157,7 +159,7 @@ class _EventFormState extends State<_EventForm> {
 
   @override
   void dispose() {
-    context.read<MainController>().removeListener(_onControllerChanged);
+    _controller.removeListener(_onControllerChanged);
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
