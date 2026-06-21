@@ -28,6 +28,8 @@ class TimelineLane extends StatelessWidget {
     required this.minTimelineWidth,
     required this.eventHeight,
     required this.rowBaseHeight,
+    this.labelWidth = 160.0,
+    this.compactLabel = false,
   });
 
   final MainController controller;
@@ -35,6 +37,8 @@ class TimelineLane extends StatelessWidget {
   final double minTimelineWidth;
   final double eventHeight;
   final double rowBaseHeight;
+  final double labelWidth;
+  final bool compactLabel;
 
   static const double _laneHeight = 40.0;
   static const double _collapsedHeight = 48.0;
@@ -114,9 +118,11 @@ class TimelineLane extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 160,
+                  width: labelWidth,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compactLabel ? 4 : 12,
+                    ),
                     child: Stack(
                       children: [
                         IconButton(
@@ -137,11 +143,30 @@ class TimelineLane extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Center(
-                          child: Text(
-                            category.name,
-                            style: Theme.of(context).textTheme.titleSmall,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: compactLabel
+                              ? Tooltip(
+                                  message: category.name,
+                                  child: CircleAvatar(
+                                    radius: 14,
+                                    child: Text(
+                                      category.name.isNotEmpty
+                                          ? category.name
+                                              .characters
+                                              .first
+                                              .toUpperCase()
+                                          : '?',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.labelLarge,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  category.name,
+                                  style:
+                                      Theme.of(context).textTheme.titleSmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                         ),
                         const SizedBox(width: 24),
                         if (controller.categories.first.id != category.id)
