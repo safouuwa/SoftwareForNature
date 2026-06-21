@@ -19,17 +19,29 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: MultiProvider(
-        providers: [ChangeNotifierProvider(create: (_) => MainController(EventRepositoryImpl(),
-        CategoryRepositoryImpl(),
-        TagRepositoryImpl(),
-        GroupRepositoryImpl(),
-        UserRepositoryImpl(),
-        CommentRepositoryImpl())),
-        ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
-        child: const Scaffold(
-          body: MainView(),)));
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => MainController(
+            EventRepositoryImpl(),
+            CategoryRepositoryImpl(),
+            TagRepositoryImpl(),
+            GroupRepositoryImpl(),
+            UserRepositoryImpl(),
+            CommentRepositoryImpl(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ReportController(
+            CategoryRepositoryImpl(),
+            GroupRepositoryImpl(),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(body: MainView()),
+      ),
+    );
   }
 }
