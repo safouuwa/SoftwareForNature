@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:board_datetime_picker/board_datetime_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:sqflite/sqflite.dart' show getDatabasesPath;
@@ -14,6 +15,12 @@ import 'side_sheet/side_sheet.dart';
 
 const _kSheetWidth = 380.0;
 const _kMaxTitleLength = 30;
+
+const _boardPickerOptions = BoardDateTimeOptions(
+  activeColor: Color(0xFF8B5CF6),
+  activeTextColor: Colors.white,
+  useAmpm: false,
+);
 
 // TODO: replace with the signed-in user once auth exists.
 const _kPlaceholderCreatorId = 1;
@@ -131,25 +138,14 @@ class _EventFormState extends State<_EventForm> {
 
   Future<void> _pickDateTime({required bool isStart}) async {
     final initial = isStart ? _start : _end;
-    final date = await showDatePicker(
+    final picked = await showBoardDateTimePickerForDateTime(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      minimumDate: DateTime(2000),
+      maximumDate: DateTime(2100, 12, 31),
+      options: _boardPickerOptions,
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (!mounted) return;
-    final picked = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time?.hour ?? initial.hour,
-      time?.minute ?? initial.minute,
-    );
+    if (picked == null || !mounted) return;
     setState(() {
       if (isStart) {
         _start = picked;

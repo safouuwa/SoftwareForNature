@@ -1,7 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:board_datetime_picker/board_datetime_picker.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
+
+const _boardPickerOptions = BoardDateTimeOptions(
+  activeColor: Color(0xFF8B5CF6),
+  activeTextColor: Colors.white,
+  useAmpm: false,
+);
 
 class TimePreset {
   const TimePreset._();
@@ -47,41 +54,32 @@ class TimeRangeSelector extends StatelessWidget {
     required String preset,
     required bool includeTime,
   }) async {
-    final date = await showDatePicker(
+    final picked = await showBoardDateTimePicker<BoardDateTimeResult>(
       context: context,
+      pickerType: includeTime
+          ? DateTimePickerType.datetime
+          : DateTimePickerType.date,
       initialDate: anchor,
-      firstDate: DateTime(1900, 1, 1),
-      lastDate: DateTime(2100, 12, 31),
+      minimumDate: DateTime(1900, 1, 1),
+      maximumDate: DateTime(2100, 12, 31),
+      options: _boardPickerOptions,
     );
 
-    if (date == null) {
+    if (picked == null) {
       return;
     }
 
-    var next = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      anchor.hour,
-      anchor.minute,
-    );
-
-    if (includeTime) {
-      final time = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(hour: anchor.hour, minute: anchor.minute),
-      );
-
-      if (time != null) {
-        next = DateTime(
-          date.year,
-          date.month,
-          date.day,
-          time.hour,
-          time.minute,
-        );
-      }
-    }
+    // For preset picks we keep the anchor's time of day; only custom picks
+    // include the chosen time.
+    final next = includeTime
+        ? picked
+        : DateTime(
+            picked.year,
+            picked.month,
+            picked.day,
+            anchor.hour,
+            anchor.minute,
+          );
 
     onChange(next, preset, null);
   }
@@ -91,46 +89,21 @@ class TimeRangeSelector extends StatelessWidget {
 
     onChange(initialAnchor, preset, null);
 
-    final DateTimeRange? dateRange = await showDateRangePicker(
+    final selection = await showBoardDateTimeMultiPicker(
       context: context,
-      firstDate: DateTime(1900, 1, 1),
-      lastDate: DateTime(2100, 12, 31),
-      initialDateRange: initialRange,
+      pickerType: DateTimePickerType.datetime,
+      startDate: initialRange.start,
+      endDate: initialRange.end,
+      minimumDate: DateTime(1900, 1, 1),
+      maximumDate: DateTime(2100, 12, 31),
+      options: _boardPickerOptions,
     );
 
-    if (dateRange == null) {
+    if (selection == null) {
       return;
     }
 
-    final startTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(
-        hour: initialAnchor.hour,
-        minute: initialAnchor.minute,
-      ),
-    );
-
-    DateTime? end;
-    if (startTime != null) {
-      end = DateTime(
-        dateRange.end.year,
-        dateRange.end.month,
-        dateRange.end.day,
-        startTime.hour,
-        startTime.minute,
-      );
-    }
-
-    var anchor = dateRange.start;
-    anchor = DateTime(
-      anchor.year,
-      anchor.month,
-      anchor.day,
-      startTime?.hour ?? initialAnchor.hour,
-      startTime?.minute ?? initialAnchor.minute,
-    );
-
-    onChange(anchor, preset, end);
+    onChange(selection.start, preset, selection.end);
   }
 
   void _selectPreset(BuildContext context, String preset) {
