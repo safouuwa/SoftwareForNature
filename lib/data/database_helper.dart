@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -10,17 +8,13 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   Database? _db;
+  Future<Database>? _openFuture;
 
   Future<Database> get database async {
-    _db ??= await _open();
-    return _db!;
+    return _db ??= await (_openFuture ??= _open());
   }
 
   Future<Database> _open() async {
-    if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-    }
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
