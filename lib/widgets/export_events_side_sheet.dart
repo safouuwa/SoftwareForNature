@@ -27,17 +27,17 @@ class _ExportEventsSideSheet extends StatefulWidget {
 
 class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
   // Defaults mirror the design: dates, text and comments pre-selected.
-  final Set<EventField> _fields = {
+  final Set<String> _fields = {
     EventField.title,
     EventField.description,
     EventField.startDate,
     EventField.endDate,
     EventField.comments,
   };
-  ExportFormat _format = ExportFormat.json;
+  String _format = ExportFormat.json;
   bool _busy = false;
 
-  void _toggleField(EventField field) {
+  void _toggleField(String field) {
     setState(() {
       if (!_fields.remove(field)) _fields.add(field);
     });
@@ -155,7 +155,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
                         children: [
                           for (final field in EventField.values)
                             _ToggleButton(
-                              label: field.label,
+                              label: EventField.labelOf(field),
                               selected: _fields.contains(field),
                               onTap: () => _toggleField(field),
                             ),
@@ -169,7 +169,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
                           for (final format in ExportFormat.values) ...[
                             Expanded(
                               child: _ToggleButton(
-                                label: format.label,
+                                label: ExportFormat.labelOf(format),
                                 selected: _format == format,
                                 onTap: () => setState(() => _format = format),
                               ),
