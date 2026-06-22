@@ -99,6 +99,9 @@ class _FilterDialogState extends State<_FilterDialog> {
   Widget build(BuildContext context) {
     final groups = widget.controller.groups;
     final tags = widget.controller.tags;
+    // Below the compact breakpoint there isn't room for the label column or the
+    // side-by-side duration fields, so stack the rows vertically instead.
+    final narrow = MediaQuery.of(context).size.width < 600;
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -106,62 +109,66 @@ class _FilterDialogState extends State<_FilterDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _header(),
-              const SizedBox(height: 4),
-              const Divider(),
-              const SizedBox(height: 16),
-              _durationRow(),
-              const SizedBox(height: 20),
-              _FilterRow(
-                label: 'Group selection:',
-                child: groups.isEmpty
-                    ? const _EmptyHint('No groups')
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final group in groups)
-                            _GroupChip(
-                              group: group,
-                              selected: _groupIds.contains(group.id),
-                              onTap: () => setState(() => _toggle(
-                                    _groupIds,
-                                    group.id,
-                                  )),
-                            ),
-                        ],
-                      ),
-              ),
-              const SizedBox(height: 20),
-              _FilterRow(
-                label: 'Tag type selection:',
-                child: tags.isEmpty
-                    ? const _EmptyHint('No tags')
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final tag in tags)
-                            _TagChip(
-                              tag: tag,
-                              selected: _tagIds.contains(tag.id),
-                              onTap: () => setState(() => _toggle(
-                                    _tagIds,
-                                    tag.id,
-                                  )),
-                            ),
-                        ],
-                      ),
-              ),
-              const SizedBox(height: 24),
-              _footer(),
-            ],
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(),
+                const SizedBox(height: 4),
+                const Divider(),
+                const SizedBox(height: 16),
+                _durationRow(narrow),
+                const SizedBox(height: 20),
+                _FilterRow(
+                  label: 'Group selection:',
+                  stacked: narrow,
+                  child: groups.isEmpty
+                      ? const _EmptyHint('No groups')
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final group in groups)
+                              _GroupChip(
+                                group: group,
+                                selected: _groupIds.contains(group.id),
+                                onTap: () => setState(() => _toggle(
+                                      _groupIds,
+                                      group.id,
+                                    )),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 20),
+                _FilterRow(
+                  label: 'Tag type selection:',
+                  stacked: narrow,
+                  child: tags.isEmpty
+                      ? const _EmptyHint('No tags')
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final tag in tags)
+                              _TagChip(
+                                tag: tag,
+                                selected: _tagIds.contains(tag.id),
+                                onTap: () => setState(() => _toggle(
+                                      _tagIds,
+                                      tag.id,
+                                    )),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 24),
+                _footer(),
+              ],
+            ),
           ),
         ),
       ),
@@ -196,24 +203,25 @@ class _FilterDialogState extends State<_FilterDialog> {
     );
   }
 
-  Widget _durationRow() {
+  Widget _durationRow(bool narrow) {
     return _FilterRow(
       label: 'Duration range:',
+      stacked: narrow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
             children: [
               const Text('Between',
                   style: TextStyle(color: AppColors.sheetText)),
-              const SizedBox(width: 10),
               _DurationField(
                 controller: _minController,
                 onChanged: _clearDurationError,
               ),
-              const SizedBox(width: 10),
               const Text('and', style: TextStyle(color: AppColors.sheetText)),
-              const SizedBox(width: 10),
               _DurationField(
                 controller: _maxController,
                 onChanged: _clearDurationError,
@@ -237,24 +245,35 @@ class _FilterDialogState extends State<_FilterDialog> {
   }
 
   Widget _footer() {
+    final reset = _FilterButton(
+      label: 'Reset',
+      color: const Color(0xFFE07B39),
+      onTap: _reset,
+    );
+    final cancel = _FilterButton(
+      label: 'Cancel',
+      color: const Color(0xFF1F2937),
+      onTap: () => Navigator.of(context).pop(),
+    );
+    final confirm = _FilterButton(
+      label: 'Confirm',
+      color: const Color(0xFF22A447),
+      onTap: _confirm,
+    );
+
+    // Reset stays on the left; Cancel/Confirm group on the right and wrap to a
+    // new line together if the row can't fit them.
     return Row(
       children: [
-        _FilterButton(
-          label: 'Reset',
-          color: const Color(0xFFE07B39),
-          onTap: _reset,
-        ),
-        const Spacer(),
-        _FilterButton(
-          label: 'Cancel',
-          color: const Color(0xFF1F2937),
-          onTap: () => Navigator.of(context).pop(),
-        ),
+        reset,
         const SizedBox(width: 10),
-        _FilterButton(
-          label: 'Confirm',
-          color: const Color(0xFF22A447),
-          onTap: _confirm,
+        Expanded(
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 10,
+            children: [cancel, confirm],
+          ),
         ),
       ],
     );
@@ -262,13 +281,42 @@ class _FilterDialogState extends State<_FilterDialog> {
 }
 
 class _FilterRow extends StatelessWidget {
-  const _FilterRow({required this.label, required this.child});
+  const _FilterRow({
+    required this.label,
+    required this.child,
+    this.stacked = false,
+  });
 
   final String label;
   final Widget child;
 
+  /// When true the label sits above the content instead of in a fixed-width
+  /// left column, so narrow screens don't overflow horizontally.
+  final bool stacked;
+
+  Widget _label() {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontWeight: FontWeight.bold,
+        color: AppColors.sheetTitle,
+        fontSize: 15,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(),
+          const SizedBox(height: 8),
+          child,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -276,14 +324,7 @@ class _FilterRow extends StatelessWidget {
           width: 150,
           child: Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.sheetTitle,
-                fontSize: 15,
-              ),
-            ),
+            child: _label(),
           ),
         ),
         Expanded(child: child),
