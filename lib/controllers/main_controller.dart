@@ -66,25 +66,28 @@ class MainController extends ChangeNotifier {
   Future<void> _load() async {
     _loading = true;
     notifyListeners();
-    final (events, categories, tags, groups, users, commentCounts, tagLinks) =
-        await (
-      _eventRepo.getAll(),
-      _categoryRepo.getAll(),
-      _tagRepo.getAll(),
-      _groupRepo.getAll(),
-      _userRepo.getAll(),
-      _commentRepo.countByEvent(),
-      _eventRepo.allTagLinks(),
-    ).wait;
-    _events = events;
-    _categories = categories;
-    _tags = tags;
-    _groups = groups;
-    _users = users;
-    _commentCounts = commentCounts;
-    _eventTagIds = tagLinks;
-    _loading = false;
-    notifyListeners();
+    try {
+      final (events, categories, tags, groups, users, commentCounts, tagLinks) =
+          await (
+        _eventRepo.getAll(),
+        _categoryRepo.getAll(),
+        _tagRepo.getAll(),
+        _groupRepo.getAll(),
+        _userRepo.getAll(),
+        _commentRepo.countByEvent(),
+        _eventRepo.allTagLinks(),
+      ).wait;
+      _events = events;
+      _categories = categories;
+      _tags = tags;
+      _groups = groups;
+      _users = users;
+      _commentCounts = commentCounts;
+      _eventTagIds = tagLinks;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
   }
 
   // Comment count per event id, kept in sync as comments are added.

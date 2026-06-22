@@ -53,10 +53,16 @@ class _GroupSideSheet extends StatefulWidget {
   State<_GroupSideSheet> createState() => _GroupSideSheetState();
 }
 
-enum _SheetMode { list, create, edit }
+class _SheetMode {
+  const _SheetMode._();
+
+  static const String list = 'list';
+  static const String create = 'create';
+  static const String edit = 'edit';
+}
 
 class _GroupSideSheetState extends State<_GroupSideSheet> {
-  _SheetMode _mode = _SheetMode.list;
+  String _mode = _SheetMode.list;
   Group? _editingGroup;
 
   final _nameController = TextEditingController();
@@ -138,9 +144,9 @@ class _GroupSideSheetState extends State<_GroupSideSheet> {
       width: _kSheetWidth,
       header: SheetHeader(
         title: switch (_mode) {
-          _SheetMode.list => 'Manage Groups',
           _SheetMode.create => 'New Group',
           _SheetMode.edit => 'Edit Group',
+          _ => 'Manage Groups',
         },
         icon: _mode == _SheetMode.list ? Icons.group_outlined : null,
         onBack: _mode == _SheetMode.list ? null : _backToList,

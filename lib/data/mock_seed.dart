@@ -25,8 +25,12 @@ class MockSeed {
 
   static Future<void> _seedGroups(Database db) async {
     for (final g in [
-      {'id': 1, 'name': 'GROUP 1', 'color': 0xFF8B5CF6},
-      {'id': 2, 'name': 'GROUP 2', 'color': 0xFF06B6D4},
+      {'id': 1, 'name': 'Volcanology',        'color': 0xFF8B5CF6},
+      {'id': 2, 'name': 'Climate Watch',      'color': 0xFF06B6D4},
+      {'id': 3, 'name': 'Marine Research',    'color': 0xFF14B8A6},
+      {'id': 4, 'name': 'Wildlife Survey',    'color': 0xFF22C55E},
+      {'id': 5, 'name': 'Seismic Lab',        'color': 0xFFF59E0B},
+      {'id': 6, 'name': 'Atmospheric Science','color': 0xFF3B82F6},
     ]) {
       await db.insert('groups', g);
     }
@@ -38,6 +42,14 @@ class MockSeed {
       {'user_id': 2, 'group_id': 1},
       {'user_id': 3, 'group_id': 2},
       {'user_id': 4, 'group_id': 2},
+      {'user_id': 1, 'group_id': 3},
+      {'user_id': 3, 'group_id': 3},
+      {'user_id': 2, 'group_id': 4},
+      {'user_id': 4, 'group_id': 4},
+      {'user_id': 1, 'group_id': 5},
+      {'user_id': 4, 'group_id': 5},
+      {'user_id': 2, 'group_id': 6},
+      {'user_id': 3, 'group_id': 6},
     ]) {
       await db.insert('user_groups', m);
     }
@@ -57,12 +69,18 @@ class MockSeed {
 
   static Future<void> _seedTags(Database db) async {
     for (final t in [
-      {'id': 1, 'name': 'urgent'},
-      {'id': 2, 'name': 'monitoring'},
-      {'id': 3, 'name': 'high-risk'},
-      {'id': 4, 'name': 'geological'},
-      {'id': 5, 'name': 'climate'},
-      {'id': 6, 'name': 'active'},
+      {'id': 1,  'name': 'urgent'},
+      {'id': 2,  'name': 'monitoring'},
+      {'id': 3,  'name': 'high-risk'},
+      {'id': 4,  'name': 'geological'},
+      {'id': 5,  'name': 'climate'},
+      {'id': 6,  'name': 'active'},
+      {'id': 7,  'name': 'flood'},
+      {'id': 8,  'name': 'eruption'},
+      {'id': 9,  'name': 'seismic'},
+      {'id': 10, 'name': 'endangered'},
+      {'id': 11, 'name': 'drought'},
+      {'id': 12, 'name': 'migration'},
     ]) {
       await db.insert('tags', t);
     }

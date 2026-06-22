@@ -87,10 +87,12 @@ class _EventFormState extends State<_EventForm> {
 
   bool get _isEditing => widget.event != null;
 
+  late final MainController _controller;
+
   @override
   void initState() {
     super.initState();
-    final ctrl = context.read<MainController>();
+    final ctrl = _controller = context.read<MainController>();
     final event = widget.event;
     if (event != null) {
       _titleController.text = event.title;
@@ -103,10 +105,9 @@ class _EventFormState extends State<_EventForm> {
       _mediaPath = event.mediapath.isEmpty ? null : event.mediapath;
       _loadTags(ctrl, event.id);
     } else {
-      _categoryId = ctrl.categories.isNotEmpty
-          ? ctrl.categories.first.id
-          : null;
-      _groupId = ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
+      _syncDefaults(ctrl);
+      // If data hasn't loaded yet, wait for it.
+      if (ctrl.loading) ctrl.addListener(_onControllerChanged);
       _start = DateTime.now();
       _start = DateTime(
         _start.year,
@@ -116,6 +117,24 @@ class _EventFormState extends State<_EventForm> {
         _start.minute,
       );
       _end = _start.add(const Duration(hours: 2));
+    }
+  }
+
+  void _syncDefaults(MainController ctrl) {
+    if (_categoryId == null && ctrl.categories.isNotEmpty) {
+      _categoryId = ctrl.categories.first.id;
+    }
+    if (_groupId == null && ctrl.groups.isNotEmpty) {
+      _groupId = ctrl.groups.first.id;
+    }
+  }
+
+  void _onControllerChanged() {
+    final ctrl = _controller;
+    if (!ctrl.loading) {
+      ctrl.removeListener(_onControllerChanged);
+      if (!mounted) return;
+      setState(() => _syncDefaults(ctrl));
     }
   }
 
@@ -130,7 +149,17 @@ class _EventFormState extends State<_EventForm> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isEditing) return;
+    final ctrl = context.read<MainController>();
+    _categoryId ??= ctrl.categories.isNotEmpty ? ctrl.categories.first.id : null;
+    _groupId ??= ctrl.groups.isNotEmpty ? ctrl.groups.first.id : null;
+  }
+
+  @override
   void dispose() {
+    _controller.removeListener(_onControllerChanged);
     _titleController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -141,8 +170,8 @@ class _EventFormState extends State<_EventForm> {
     final picked = await showBoardDateTimePickerForDateTime(
       context: context,
       initialDate: initial,
-      minimumDate: DateTime(2000),
-      maximumDate: DateTime(2100, 12, 31),
+      minimumDate: isStart ? DateTime(2000) : initial,
+      maximumDate: isStart ? _end : DateTime(2100, 12, 31),
       options: _boardPickerOptions,
     );
     if (picked == null || !mounted) return;
@@ -188,8 +217,6 @@ class _EventFormState extends State<_EventForm> {
       return;
     }
     if (_end.isBefore(_start)) {
-      print(_start);
-      print(_end);
       _toast('End must be after the start.');
       return;
     }
@@ -287,29 +314,35 @@ class _EventFormState extends State<_EventForm> {
                 ),
                 SheetFieldLabel(
                   'Category',
-                  child: _intDropdown(
-                    hint: 'Select category',
-                    value: _categoryId,
-                    items: [
-                      for (final c in categories)
-                        DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    ],
-                    onChanged: (v) => setState(() => _categoryId = v),
+                  child: KeyedSubtree(
+                    key: ValueKey(_categoryId),
+                    child: _intDropdown(
+                      hint: 'Select category',
+                      value: _categoryId,
+                      items: [
+                        for (final c in categories)
+                          DropdownMenuItem(value: c.id, child: Text(c.name)),
+                      ],
+                      onChanged: (v) => setState(() => _categoryId = v),
+                    ),
                   ),
                 ),
                 SheetFieldLabel(
                   'Group',
-                  child: _intDropdown(
-                    hint: 'Select group',
-                    value: _groupId,
-                    items: [
-                      for (final g in groups)
-                        DropdownMenuItem(
-                          value: g.id,
-                          child: _GroupItem(group: g),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => _groupId = v),
+                  child: KeyedSubtree(
+                    key: ValueKey(_groupId),
+                    child: _intDropdown(
+                      hint: 'Select group',
+                      value: _groupId,
+                      items: [
+                        for (final g in groups)
+                          DropdownMenuItem(
+                            value: g.id,
+                            child: _GroupItem(group: g),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _groupId = v),
+                    ),
                   ),
                 ),
                 SheetFieldLabel(

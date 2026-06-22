@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../controllers/main_controller.dart';
 import '../../utilities/app_colors.dart';
 
 void showSideSheet(BuildContext context, Widget child) {
+  // Re-provide MainController inside the dialog's own widget tree so that
+  // Consumer / context.watch inside the sheet receives notifyListeners()
+  // notifications. showGeneralDialog routes in Flutter 3.33+ don't reliably
+  // inherit change-notification callbacks from the outer tree.
+  final ctrl = context.read<MainController>();
   showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: Colors.black26,
     transitionDuration: Duration.zero,
-    pageBuilder: (_, __, ___) => child,
+    pageBuilder: (_, __, ___) => ChangeNotifierProvider<MainController>.value(
+      value: ctrl,
+      child: child,
+    ),
   );
 }
 
