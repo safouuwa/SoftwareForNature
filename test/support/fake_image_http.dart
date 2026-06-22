@@ -78,6 +78,9 @@ class _FakeHttpClientResponse extends Fake implements HttpClientResponse {
   bool get isRedirect => false;
 
   @override
+  List<RedirectInfo> get redirects => const <RedirectInfo>[];
+
+  @override
   bool get persistentConnection => false;
 
   @override
