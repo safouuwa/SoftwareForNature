@@ -6,9 +6,39 @@ import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/app_colors.dart';
 
-/// Opens the event filter dialog; Confirm applies the chosen filters.
+/// Below this width the filters appear as a bottom sheet instead of a centered
+/// dialog, so they behave like a drawer on phones. Matches the side-sheet and
+/// timeline breakpoint.
+const double _kCompactBreakpoint = 600;
+
+/// Opens the event filters; Confirm applies the chosen filters. On phones it
+/// slides up from the bottom as a sheet, on wider screens it is a centered
+/// dialog.
 Future<void> showFilterDialog(BuildContext context) {
   final controller = context.read<MainController>();
+  if (MediaQuery.of(context).size.width < _kCompactBreakpoint) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      barrierColor: Colors.black26,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        // Lift above the keyboard and cap the height so it never fully covers
+        // the screen.
+        final media = MediaQuery.of(sheetContext);
+        return Padding(
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: media.size.height * 0.92),
+            child: _FilterDialog(controller: controller, asBottomSheet: true),
+          ),
+        );
+      },
+    );
+  }
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black26,
@@ -17,9 +47,13 @@ Future<void> showFilterDialog(BuildContext context) {
 }
 
 class _FilterDialog extends StatefulWidget {
-  const _FilterDialog({required this.controller});
+  const _FilterDialog({required this.controller, this.asBottomSheet = false});
 
   final MainController controller;
+
+  /// When true the content is rendered bare (for [showModalBottomSheet]);
+  /// otherwise it is wrapped in a centered [Dialog].
+  final bool asBottomSheet;
 
   @override
   State<_FilterDialog> createState() => _FilterDialogState();
@@ -97,80 +131,90 @@ class _FilterDialogState extends State<_FilterDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = widget.controller.groups;
-    final tags = widget.controller.tags;
+    if (widget.asBottomSheet) {
+      // Bottom sheet: stack the rows and let the content drive the height.
+      return SafeArea(
+        top: false,
+        child: SingleChildScrollView(child: _content(narrow: true)),
+      );
+    }
+
     // Below the compact breakpoint there isn't room for the label column or the
     // side-by-side duration fields, so stack the rows vertically instead.
-    final narrow = MediaQuery.of(context).size.width < 600;
-
+    final narrow = MediaQuery.of(context).size.width < _kCompactBreakpoint;
     return Dialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _header(),
-                const SizedBox(height: 4),
-                const Divider(),
-                const SizedBox(height: 16),
-                _durationRow(narrow),
-                const SizedBox(height: 20),
-                _FilterRow(
-                  label: 'Group selection:',
-                  stacked: narrow,
-                  child: groups.isEmpty
-                      ? const _EmptyHint('No groups')
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final group in groups)
-                              _GroupChip(
-                                group: group,
-                                selected: _groupIds.contains(group.id),
-                                onTap: () => setState(() => _toggle(
-                                      _groupIds,
-                                      group.id,
-                                    )),
-                              ),
-                          ],
+        child: SingleChildScrollView(child: _content(narrow: narrow)),
+      ),
+    );
+  }
+
+  Widget _content({required bool narrow}) {
+    final groups = widget.controller.groups;
+    final tags = widget.controller.tags;
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _header(),
+          const SizedBox(height: 4),
+          const Divider(),
+          const SizedBox(height: 16),
+          _durationRow(narrow),
+          const SizedBox(height: 20),
+          _FilterRow(
+            label: 'Group selection:',
+            stacked: narrow,
+            child: groups.isEmpty
+                ? const _EmptyHint('No groups')
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final group in groups)
+                        _GroupChip(
+                          group: group,
+                          selected: _groupIds.contains(group.id),
+                          onTap: () => setState(() => _toggle(
+                                _groupIds,
+                                group.id,
+                              )),
                         ),
-                ),
-                const SizedBox(height: 20),
-                _FilterRow(
-                  label: 'Tag type selection:',
-                  stacked: narrow,
-                  child: tags.isEmpty
-                      ? const _EmptyHint('No tags')
-                      : Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final tag in tags)
-                              _TagChip(
-                                tag: tag,
-                                selected: _tagIds.contains(tag.id),
-                                onTap: () => setState(() => _toggle(
-                                      _tagIds,
-                                      tag.id,
-                                    )),
-                              ),
-                          ],
-                        ),
-                ),
-                const SizedBox(height: 24),
-                _footer(),
-              ],
-            ),
+                    ],
+                  ),
           ),
-        ),
+          const SizedBox(height: 20),
+          _FilterRow(
+            label: 'Tag type selection:',
+            stacked: narrow,
+            child: tags.isEmpty
+                ? const _EmptyHint('No tags')
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final tag in tags)
+                        _TagChip(
+                          tag: tag,
+                          selected: _tagIds.contains(tag.id),
+                          onTap: () => setState(() => _toggle(
+                                _tagIds,
+                                tag.id,
+                              )),
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 24),
+          _footer(),
+        ],
       ),
     );
   }

@@ -241,7 +241,7 @@ class _MapViewState extends State<MapView> {
     return fm.Marker(
       point: point,
       width: 160,
-      height: 78,
+      height: 84,
       alignment: const Alignment(0, 0.45),
       child: StandardMapMarker(
         eventName: event.title,

@@ -443,12 +443,16 @@ class _ReportViewState extends State<ReportView> {
         children: [
           Row(
             children: [
-              const Text(
-                'Report content:',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              const Expanded(
+                child: Text(
+                  'Report content:',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
               ),
-              Spacer(),
-              IconButton(icon: Icon(Icons.edit), onPressed: () => _editReportContent(),)
+              IconButton(
+                icon: const Icon(Icons.edit),
+                onPressed: () => _editReportContent(),
+              ),
             ],
           ),
           const SizedBox(height: 20),
