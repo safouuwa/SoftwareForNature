@@ -6,7 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:board_datetime_picker/board_datetime_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
-import 'package:sqflite/sqflite.dart' show getDatabasesPath;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/utilities.dart';
