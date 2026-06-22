@@ -44,6 +44,23 @@ class TimelineLane extends StatelessWidget {
   static const double _collapsedHeight = 48.0;
   static const double _instantWidth = 48.0;
 
+  /// The category's PNG icon, falling back to its first letter if the asset
+  /// is missing.
+  Widget _categoryIcon(BuildContext context, double size) {
+    return Image.asset(
+      category.iconPath,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => Text(
+        category.name.isNotEmpty
+            ? category.name.characters.first.toUpperCase()
+            : '?',
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+    );
+  }
+
   List<_EventLaneEntry> _buildLanes(List<Event> events) {
     final parsed = <_EventTime>[];
 
@@ -125,41 +142,31 @@ class TimelineLane extends StatelessWidget {
                     ),
                     child: Stack(
                       children: [
-                        IconButton(
-                          alignment: Alignment.topRight,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 24,
-                            minHeight: 24,
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 24,
+                              minHeight: 24,
+                            ),
+                            iconSize: 20,
+                            icon: Icon(
+                              collapsed
+                                  ? Icons.chevron_right
+                                  : Icons.expand_more,
+                            ),
+                            tooltip: collapsed ? 'Expand' : 'Collapse',
+                            onPressed: () {
+                              mainController.toggleCollapsed(category);
+                            },
                           ),
-                          iconSize: 20,
-                          icon: Icon(
-                            collapsed ? Icons.chevron_right : Icons.expand_more,
-                          ),
-                          tooltip: collapsed ? 'Expand' : 'Collapse',
-                          onPressed: () {
-                            mainController.toggleCollapsed(category);
-                          },
                         ),
-                        const SizedBox(width: 4),
                         Center(
                           child: compactLabel
                               ? Tooltip(
                                   message: category.name,
-                                  child: CircleAvatar(
-                                    radius: 14,
-                                    child: Text(
-                                      category.name.isNotEmpty
-                                          ? category.name
-                                              .characters
-                                              .first
-                                              .toUpperCase()
-                                          : '?',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.labelLarge,
-                                    ),
-                                  ),
+                                  child: _categoryIcon(context, 28),
                                 )
                               : Text(
                                   category.name,
@@ -168,7 +175,14 @@ class TimelineLane extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                         ),
-                        const SizedBox(width: 24),
+                        if (!compactLabel)
+                          Align(
+                            alignment: Alignment.topRight,
+                            child: Tooltip(
+                              message: category.name,
+                              child: _categoryIcon(context, 24),
+                            ),
+                          ),
                         if (controller.categories.first.id != category.id)
                           Align(
                             alignment: Alignment.bottomRight,

@@ -18,7 +18,7 @@ class DatabaseHelper {
     final dbPath = join(await getDatabasesPath(), 'softwarefornature.db');
     return openDatabase(
       dbPath,
-      version: 6,
+      version: 7,
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, _) async {
         await db.execute('PRAGMA foreign_keys = ON');
@@ -45,6 +45,12 @@ class DatabaseHelper {
           // v5 → v6: rename placeholder groups, add new groups/categories/tags.
           if (oldVersion < 6) {
             await _migrateV6(db);
+          }
+          // v6 → v7: reconcile categories with the seed set so each one points
+          // at its matching icon asset (older DBs still had placeholder names
+          // and missing icon paths).
+          if (oldVersion < 7) {
+            await _migrateV7(db);
           }
           return;
         }
@@ -116,6 +122,36 @@ class DatabaseHelper {
       await db.execute(
         'INSERT OR IGNORE INTO tags (id, name) VALUES (?, ?)',
         [t['id'], t['name']],
+      );
+    }
+  }
+
+  /// Canonical categories, matching the icon assets shipped in assets/icons/.
+  static const List<Map<String, Object>> _categories = [
+    {'id': 1, 'name': 'Vulcanic',    'icon_path': 'assets/icons/vulcanic_icon.png'},
+    {'id': 2, 'name': 'Seismologic', 'icon_path': 'assets/icons/seismologic_icon.png'},
+    {'id': 3, 'name': 'Geomagnatic', 'icon_path': 'assets/icons/geomagnatic_icon.png'},
+    {'id': 4, 'name': 'Geological',  'icon_path': 'assets/icons/geological_icon.png'},
+    {'id': 5, 'name': 'Satellite',   'icon_path': 'assets/icons/satellite_icon.png'},
+  ];
+
+  Future<void> _migrateV7(Database db) async {
+    // Move any events on a now-removed category onto a valid one so the foreign
+    // key still resolves, then drop the leftover placeholder categories.
+    await db.execute(
+      'UPDATE events SET category_id = 4 WHERE category_id NOT IN (1, 2, 3, 4, 5)',
+    );
+    await db.execute('DELETE FROM categories WHERE id NOT IN (1, 2, 3, 4, 5)');
+
+    // Insert any missing canonical rows, then force every name/icon to match.
+    for (final c in _categories) {
+      await db.execute(
+        'INSERT OR IGNORE INTO categories (id, name, icon_path) VALUES (?, ?, ?)',
+        [c['id'], c['name'], c['icon_path']],
+      );
+      await db.execute(
+        'UPDATE categories SET name = ?, icon_path = ? WHERE id = ?',
+        [c['name'], c['icon_path'], c['id']],
       );
     }
   }
