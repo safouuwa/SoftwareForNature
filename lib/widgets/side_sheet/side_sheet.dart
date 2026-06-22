@@ -60,8 +60,47 @@ class SideSheetScaffold extends StatelessWidget {
   final Widget header;
   final Widget child;
 
+  /// Below this width the sheet docks to the bottom instead of the side, so it
+  /// behaves like a bottom sheet on phones. Matches the timeline breakpoint.
+  static const double _compactBreakpoint = 600;
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width < _compactBreakpoint) {
+      // Bottom sheet: full width, anchored to the bottom, lifted above the
+      // keyboard, and capped so it never fully covers the screen.
+      final available = media.size.height - media.viewInsets.bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Material(
+            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: available * 0.92),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    header,
+                    const Divider(height: 1),
+                    Flexible(child: child),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Align(
       alignment: Alignment.centerRight,
       child: Material(
