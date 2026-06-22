@@ -219,6 +219,37 @@ void main() {
     expect(find.text('Create Event'), findsWidgets);
   });
 
+  testWidgets('Event details banner shows the category icon when no photo',
+      (tester) async {
+    useWideSurface(tester);
+    final controller = buildMainController();
+    final reportController = buildReportController();
+    addTearDown(controller.dispose);
+    addTearDown(reportController.dispose);
+
+    // Seed event 1 (Vulcanic category) has no media path.
+    final event = seedEvents.first;
+    await tester.pumpWidget(_host(
+      EventDetailsPanel(event: event),
+      controller: controller,
+      reportController: reportController,
+    ));
+    await tester.pump(); // let the controller load its reference data
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Etna Lava Flow'), findsWidgets);
+    expect(find.text('Vulcanic'), findsWidgets);
+
+    // The banner falls back to the category's own icon asset.
+    final banner = tester.widget<Image>(find.byType(Image));
+    expect(banner.image, isA<AssetImage>());
+    expect(
+      (banner.image as AssetImage).assetName,
+      seedCategories.first.iconPath,
+    );
+  });
+
   testWidgets('Report screen opens and pages forward', (tester) async {
     useWideSurface(tester);
     final controller = buildMainController();

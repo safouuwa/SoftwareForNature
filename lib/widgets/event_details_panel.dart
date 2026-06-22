@@ -35,19 +35,6 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
     if (oldWidget.event.id != widget.event.id) _showComments = false;
   }
 
-  IconData _categoryIcon(String? name) {
-    switch (name?.toLowerCase()) {
-      case 'nature':
-        return Icons.park_outlined;
-      case 'wildlife':
-        return Icons.pets;
-      case 'climate':
-        return Icons.thermostat;
-      default:
-        return Icons.terrain;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
@@ -108,7 +95,7 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
               _Banner(
                 mediaPath: event.mediapath,
                 bannerColor: _bannerColor,
-                icon: _categoryIcon(category?.name),
+                category: category,
                 onCommentTap: () => setState(() => _showComments = true),
               ),
               const SizedBox(height: 12),
@@ -215,13 +202,13 @@ class _Banner extends StatelessWidget {
   const _Banner({
     required this.mediaPath,
     required this.bannerColor,
-    required this.icon,
+    required this.category,
     required this.onCommentTap,
   });
 
   final String mediaPath;
   final Color bannerColor;
-  final IconData icon;
+  final Category? category;
   final VoidCallback onCommentTap;
 
   @override
@@ -241,7 +228,8 @@ class _Banner extends StatelessWidget {
                 ? Image.file(file, fit: BoxFit.cover)
                 : Container(
                     color: bannerColor,
-                    child: Icon(icon, size: 64, color: Colors.white),
+                    alignment: Alignment.center,
+                    child: _categoryBadge(),
                   ),
           ),
         ),
@@ -251,6 +239,21 @@ class _Banner extends StatelessWidget {
           child: _CommentButton(onTap: onCommentTap),
         ),
       ],
+    );
+  }
+
+  /// The event's category icon, or a generic terrain icon when the category or
+  /// its asset is unavailable.
+  Widget _categoryBadge() {
+    final category = this.category;
+    const fallback = Icon(Icons.terrain, size: 64, color: Colors.white);
+    if (category == null) return fallback;
+    return Image.asset(
+      category.iconPath,
+      width: 96,
+      height: 96,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }
