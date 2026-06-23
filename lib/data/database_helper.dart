@@ -1,6 +1,6 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'database/app_database.dart';
+import 'database/sqflite_app_database.dart';
 
 /// Transitional bridge kept only while the repositories migrate off the global
 /// singleton and onto an injected [AppDatabase]. New code should depend on
