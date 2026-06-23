@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../controllers/controllers.dart';
 import '../models/models.dart';
+import '../utilities/map_config.dart';
 import '../widgets/advanced_map_marker.dart';
 import '../widgets/event_details_panel.dart';
 import '../widgets/map_group_legend.dart';
@@ -102,10 +103,10 @@ class _MapViewState extends State<MapView> {
                     ),
                     children: [
                       fm.TileLayer(
-                        urlTemplate:
-                            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                        subdomains: const ['a', 'b', 'c', 'd'],
-                        userAgentPackageName: 'com.example.softwarefornature',
+                        urlTemplate: MapConfig.tileUrl,
+                        subdomains: MapConfig.tileSubdomains,
+                        userAgentPackageName: MapConfig.userAgentPackageName,
+                        tileProvider: MapConfig.tileProvider(),
                       ),
                       Consumer<MainController>(
                         builder: (context, ctrl, _) =>

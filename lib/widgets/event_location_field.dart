@@ -169,6 +169,7 @@ class _LocationMapState extends State<_LocationMap> {
               urlTemplate: MapConfig.tileUrl,
               subdomains: MapConfig.tileSubdomains,
               userAgentPackageName: MapConfig.userAgentPackageName,
+              tileProvider: MapConfig.tileProvider(),
             ),
             if (value != null)
               fm.MarkerLayer(
