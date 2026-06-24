@@ -27,10 +27,10 @@ class Event {
   final String lat;
   final String lng;
 
-  /// Soft-delete flag: hidden everywhere but kept in the database for recovery.
+  // soft-delete: hidden in the UI but kept in the db for recovery
   final bool isDeleted;
 
-  /// When the event was first created. Null only for rows predating this field.
+  // null only for old rows created before this field existed
   final DateTime? createdAt;
 
   bool get hasImage => mediapath.trim().isNotEmpty;

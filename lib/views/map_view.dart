@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../controllers/controllers.dart';
 import '../models/models.dart';
+import '../utilities/map_config.dart';
 import '../widgets/advanced_map_marker.dart';
 import '../widgets/event_details_panel.dart';
 import '../widgets/map_group_legend.dart';
@@ -24,11 +25,8 @@ class _MapViewState extends State<MapView> {
   double _minZoom = 2.0;
   double _lastKnownDimension = 0;
 
-  // Defers minZoom updates to after the frame so flutter_map never sees new
-  // MapOptions while the camera violates them. minZoom uses the larger of
-  // width/height, and +0.25 keeps the world strictly larger than the viewport
-  // so CameraConstraint.contain stays a no-op and flutter_map's exact-equality
-  // assertion holds.
+  // defer minZoom updates to after the frame so the camera never violates
+  // new MapOptions mid-build. +0.25 keeps the world larger than the viewport.
   void _scheduleMinZoomUpdate(double width, double height) {
     final dimension = width > height ? width : height;
     if (dimension == _lastKnownDimension) return;
@@ -38,12 +36,11 @@ class _MapViewState extends State<MapView> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Clamp camera zoom to the new minimum before the rebuild.
+      // clamp zoom to the new minimum before the rebuild
       try {
         final controller = widget.mainController.flutterMapController;
         if (controller.camera.zoom < newMinZoom) {
-          // Re-center on LatLng(0,0): at the new minimum the valid center range
-          // collapses, and the midpoint keeps constrain() a no-op.
+          // re-center on (0,0); at min zoom the center range collapses to it
           controller.move(const LatLng(0, 0), newMinZoom);
         }
       } catch (_) {}
@@ -102,10 +99,10 @@ class _MapViewState extends State<MapView> {
                     ),
                     children: [
                       fm.TileLayer(
-                        urlTemplate:
-                            'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-                        subdomains: const ['a', 'b', 'c', 'd'],
-                        userAgentPackageName: 'com.example.softwarefornature',
+                        urlTemplate: MapConfig.tileUrl,
+                        subdomains: MapConfig.tileSubdomains,
+                        userAgentPackageName: MapConfig.userAgentPackageName,
+                        tileProvider: MapConfig.tileProvider(),
                       ),
                       Consumer<MainController>(
                         builder: (context, ctrl, _) =>
@@ -241,7 +238,7 @@ class _MapViewState extends State<MapView> {
     return fm.Marker(
       point: point,
       width: 160,
-      height: 78,
+      height: 84,
       alignment: const Alignment(0, 0.45),
       child: StandardMapMarker(
         eventName: event.title,
@@ -278,7 +275,7 @@ class _MapViewState extends State<MapView> {
         child: const SizedBox.shrink(),
       );
     }
-    // De-duplicate by id so the same event never shows twice in a cluster.
+    // dedupe by id so an event can't show twice in a cluster
     final List<Event> allEvents = [];
     for (final e in allRawEvents) {
       if (allEvents.every((event) => event.id != e.id)) {

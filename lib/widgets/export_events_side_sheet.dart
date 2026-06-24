@@ -1,8 +1,6 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/event.dart';
 import '../utilities/app_colors.dart';
@@ -26,18 +24,18 @@ class _ExportEventsSideSheet extends StatefulWidget {
 }
 
 class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
-  // Defaults mirror the design: dates, text and comments pre-selected.
-  final Set<EventField> _fields = {
+  // dates, text and comments pre-selected by default
+  final Set<String> _fields = {
     EventField.title,
     EventField.description,
     EventField.startDate,
     EventField.endDate,
     EventField.comments,
   };
-  ExportFormat _format = ExportFormat.json;
+  String _format = ExportFormat.json;
   bool _busy = false;
 
-  void _toggleField(EventField field) {
+  void _toggleField(String field) {
     setState(() {
       if (!_fields.remove(field)) _fields.add(field);
     });
@@ -70,8 +68,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
 
     if (!mounted) return;
     setState(() => _busy = false);
-    // Close the sheet before the native Save As dialog so it can't get stuck
-    // behind it when the user cancels.
+    // close the sheet before the Save As dialog so it can't get stuck behind it
     navigator.pop();
 
     try {
@@ -155,7 +152,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
                         children: [
                           for (final field in EventField.values)
                             _ToggleButton(
-                              label: field.label,
+                              label: EventField.labelOf(field),
                               selected: _fields.contains(field),
                               onTap: () => _toggleField(field),
                             ),
@@ -169,7 +166,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
                           for (final format in ExportFormat.values) ...[
                             Expanded(
                               child: _ToggleButton(
-                                label: format.label,
+                                label: ExportFormat.labelOf(format),
                                 selected: _format == format,
                                 onTap: () => setState(() => _format = format),
                               ),

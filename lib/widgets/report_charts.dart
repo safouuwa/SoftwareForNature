@@ -1,22 +1,20 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 
 const List<Color> chartPalette = [
-  Color(0xFF1F5C8B), // blue
-  Color(0xFFE2792B), // orange
-  Color(0xFF4C9A2A), // green
-  Color(0xFF8B1F1F), // deep red
-  Color(0xFF555555), // grey
-  Color(0xFF2B8B8B), // teal
+  Color(0xFF1F5C8B),
+  Color(0xFFE2792B),
+  Color(0xFF4C9A2A),
+  Color(0xFF8B1F1F),
+  Color(0xFF555555),
+  Color(0xFF2B8B8B),
 ];
 
 Color paletteColor(int index) => chartPalette[index % chartPalette.length];
 
 
-// helper methods
 String formatDuration(Duration duration) {
   if (duration.inMinutes < 60) return '${duration.inMinutes}m';
   if (duration.inHours < 48) {
@@ -28,7 +26,7 @@ String formatDuration(Duration duration) {
   return '${(duration.inDays / 30).round()}mo';
 }
 
-/// Picks an axis label format based on how long the overall window is.
+// pick an axis label format based on the window length
 String formatAxisDate(DateTime time, Duration window) {
   String twoDigits(int value) => value.toString().padLeft(2, '0');
   if (window.inDays >= 365) return '${twoDigits(time.month)}/${time.year}';
@@ -36,7 +34,6 @@ String formatAxisDate(DateTime time, Duration window) {
   return '${twoDigits(time.hour)}:${twoDigits(time.minute)}';
 }
 
-// chart widgets from fl_chart
 class ChartBar {
   const ChartBar({
     required this.label,

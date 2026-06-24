@@ -1,4 +1,4 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class MockSeed {
   static Future<void> seed(Database db) async {
@@ -25,8 +25,12 @@ class MockSeed {
 
   static Future<void> _seedGroups(Database db) async {
     for (final g in [
-      {'id': 1, 'name': 'GROUP 1', 'color': 0xFF8B5CF6},
-      {'id': 2, 'name': 'GROUP 2', 'color': 0xFF06B6D4},
+      {'id': 1, 'name': 'Volcanology',        'color': 0xFF8B5CF6},
+      {'id': 2, 'name': 'Climate Watch',      'color': 0xFF06B6D4},
+      {'id': 3, 'name': 'Marine Research',    'color': 0xFF14B8A6},
+      {'id': 4, 'name': 'Wildlife Survey',    'color': 0xFF22C55E},
+      {'id': 5, 'name': 'Seismic Lab',        'color': 0xFFF59E0B},
+      {'id': 6, 'name': 'Atmospheric Science','color': 0xFF3B82F6},
     ]) {
       await db.insert('groups', g);
     }
@@ -38,6 +42,14 @@ class MockSeed {
       {'user_id': 2, 'group_id': 1},
       {'user_id': 3, 'group_id': 2},
       {'user_id': 4, 'group_id': 2},
+      {'user_id': 1, 'group_id': 3},
+      {'user_id': 3, 'group_id': 3},
+      {'user_id': 2, 'group_id': 4},
+      {'user_id': 4, 'group_id': 4},
+      {'user_id': 1, 'group_id': 5},
+      {'user_id': 4, 'group_id': 5},
+      {'user_id': 2, 'group_id': 6},
+      {'user_id': 3, 'group_id': 6},
     ]) {
       await db.insert('user_groups', m);
     }
@@ -45,9 +57,11 @@ class MockSeed {
 
   static Future<void> _seedCategories(Database db) async {
     for (final c in [
-      {'id': 1, 'name': 'Nature',   'icon_path': 'assets/icons/nature.png'},
-      {'id': 2, 'name': 'Wildlife', 'icon_path': 'assets/icons/wildlife.png'},
-      {'id': 3, 'name': 'Climate',  'icon_path': 'assets/icons/climate.png'},
+      {'id': 1, 'name': 'Vulcanic',   'icon_path': 'assets/icons/vulcanic_icon.png'},
+      {'id': 2, 'name': 'Seismologic', 'icon_path': 'assets/icons/seismologic_icon.png'},
+      {'id': 3, 'name': 'Geomagnatic',  'icon_path': 'assets/icons/geomagnatic_icon.png'},
+      {'id': 4, 'name': 'Geological',  'icon_path': 'assets/icons/geological_icon.png'},
+      {'id': 5, 'name': 'Satellite',  'icon_path': 'assets/icons/satellite_icon.png'},
     ]) {
       await db.insert('categories', c);
     }
@@ -55,12 +69,18 @@ class MockSeed {
 
   static Future<void> _seedTags(Database db) async {
     for (final t in [
-      {'id': 1, 'name': 'urgent'},
-      {'id': 2, 'name': 'monitoring'},
-      {'id': 3, 'name': 'high-risk'},
-      {'id': 4, 'name': 'geological'},
-      {'id': 5, 'name': 'climate'},
-      {'id': 6, 'name': 'active'},
+      {'id': 1,  'name': 'urgent'},
+      {'id': 2,  'name': 'monitoring'},
+      {'id': 3,  'name': 'high-risk'},
+      {'id': 4,  'name': 'geological'},
+      {'id': 5,  'name': 'climate'},
+      {'id': 6,  'name': 'active'},
+      {'id': 7,  'name': 'flood'},
+      {'id': 8,  'name': 'eruption'},
+      {'id': 9,  'name': 'seismic'},
+      {'id': 10, 'name': 'endangered'},
+      {'id': 11, 'name': 'drought'},
+      {'id': 12, 'name': 'migration'},
     ]) {
       await db.insert('tags', t);
     }
@@ -89,14 +109,14 @@ class MockSeed {
       {
         'id': 3, 'title': 'Yellowstone Caldera Unrest',
         'description': 'Elevated seismic swarm and ground uplift detected beneath the Yellowstone supervolcano.',
-        'category_id': 1, 'startdate': d(0, 0), 'enddate': d(7, 0),
+        'category_id': 2, 'startdate': d(0, 0), 'enddate': d(7, 0),
         'mediapath': '', 'created_by_id': 1, 'group_id': 1,
         'lat': '44.43', 'lng': '-110.59',
       },
       {
         'id': 4, 'title': 'Hawaiian Kilauea Eruption',
         'description': 'Ongoing lava lake activity at the Halemaʻumaʻu crater summit.',
-        'category_id': 1, 'startdate': d(-5, 10), 'enddate': d(10, 10),
+        'category_id': 4, 'startdate': d(-5, 10), 'enddate': d(10, 10),
         'mediapath': '', 'created_by_id': 3, 'group_id': 1,
         'lat': '19.41', 'lng': '-155.28',
       },
@@ -110,28 +130,28 @@ class MockSeed {
       {
         'id': 6, 'title': 'Siberian Peat Fire',
         'description': 'Massive peat fire releasing carbon stores locked since the last glacial period.',
-        'category_id': 1, 'startdate': d(-10, 0), 'enddate': d(5, 0),
+        'category_id': 5, 'startdate': d(-10, 0), 'enddate': d(5, 0),
         'mediapath': '', 'created_by_id': 1, 'group_id': 1,
         'lat': '60.00', 'lng': '105.00',
       },
       {
         'id': 7, 'title': 'Krakatoa Ash Plume',
         'description': 'Anak Krakatau ejecting ash columns up to 2 km above the crater rim.',
-        'category_id': 1, 'startdate': d(-3, 14), 'enddate': d(0, 14),
+        'category_id': 5, 'startdate': d(-3, 14), 'enddate': d(0, 14),
         'mediapath': '', 'created_by_id': 2, 'group_id': 1,
         'lat': '-6.10', 'lng': '105.42',
       },
       {
         'id': 8, 'title': 'New South Wales Bushfire',
         'description': 'Out-of-control bushfire driven by record temperatures and low humidity.',
-        'category_id': 1, 'startdate': d(-7, 11), 'enddate': d(2, 18),
+        'category_id': 3, 'startdate': d(-7, 11), 'enddate': d(2, 18),
         'mediapath': '', 'created_by_id': 3, 'group_id': 1,
         'lat': '-33.86', 'lng': '151.21',
       },
       {
         'id': 9, 'title': 'Fagradalsfjall Eruption Watch',
         'description': 'Continuous fissure eruption on the Reykjanes Peninsula monitored around the clock.',
-        'category_id': 1, 'startdate': d(-1, 0), 'enddate': d(14, 0),
+        'category_id': 2, 'startdate': d(-1, 0), 'enddate': d(14, 0),
         'mediapath': '', 'created_by_id': 1, 'group_id': 1,
         'lat': '64.86', 'lng': '-23.56',
       },
@@ -146,7 +166,7 @@ class MockSeed {
       {
         'id': 11, 'title': 'Sumatra Megathrust Record',
         'description': 'Archival study of the 2004 Indian Ocean megathrust and resulting tsunami run-up data.',
-        'category_id': 1, 'startdate': d(-30, 8), 'enddate': d(-28, 17),
+        'category_id': 4, 'startdate': d(-30, 8), 'enddate': d(-28, 17),
         'mediapath': '', 'created_by_id': 3, 'group_id': 2,
         'lat': '3.30', 'lng': '95.85',
       },
@@ -214,7 +234,7 @@ class MockSeed {
         'lat': '38.30', 'lng': '142.37',
       },
     ]) {
-      // Seed a creation date so exports have something sensible to show.
+      // give exports a creation date to show
       e.putIfAbsent('created_at', () => e['startdate']!);
       await db.insert('events', e);
     }

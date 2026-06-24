@@ -1,5 +1,4 @@
-import 'package:sqflite/sqflite.dart';
-
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../../domain/repositories/event_repository.dart';
 import '../../models/event.dart';
 import '../../models/event_tag.dart';
@@ -16,7 +15,7 @@ class EventRepositoryImpl implements EventRepository {
   @override
   Future<Event> create(Event event, {List<int> tagIds = const []}) async {
     final db = await DatabaseHelper.instance.database;
-    // Stamp the creation time at insert unless one was provided.
+    // set creation time on insert unless one was passed in
     final stamped = event.copyWith(createdAt: event.createdAt ?? DateTime.now());
     final id = await db.insert('events', stamped.toMap());
     await _setTags(db, id, tagIds);
@@ -33,7 +32,7 @@ class EventRepositoryImpl implements EventRepository {
         where: 'id = ?',
         whereArgs: [event.id],
       );
-      // Replace the tag links wholesale — simpler than diffing the set.
+      // replace all tag links instead of diffing
       await txn.delete('event_tags', where: 'event_id = ?', whereArgs: [event.id]);
       for (final tagId in tagIds) {
         await txn.insert(
@@ -81,7 +80,7 @@ class EventRepositoryImpl implements EventRepository {
   @override
   Future<void> delete(int id) async {
     final db = await DatabaseHelper.instance.database;
-    // Clear referencing rows first so the foreign keys allow the delete.
+    // clear referencing rows first so the foreign keys allow the delete
     await db.transaction((txn) async {
       await txn.delete('event_tags', where: 'event_id = ?', whereArgs: [id]);
       await txn.delete('comments', where: 'event_id = ?', whereArgs: [id]);

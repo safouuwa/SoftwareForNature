@@ -31,21 +31,8 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
   @override
   void didUpdateWidget(EventDetailsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A different event was selected — fall back to its details.
+    // a different event was selected, fall back to its details
     if (oldWidget.event.id != widget.event.id) _showComments = false;
-  }
-
-  IconData _categoryIcon(String? name) {
-    switch (name?.toLowerCase()) {
-      case 'nature':
-        return Icons.park_outlined;
-      case 'wildlife':
-        return Icons.pets;
-      case 'climate':
-        return Icons.thermostat;
-      default:
-        return Icons.terrain;
-    }
   }
 
   @override
@@ -108,7 +95,7 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
               _Banner(
                 mediaPath: event.mediapath,
                 bannerColor: _bannerColor,
-                icon: _categoryIcon(category?.name),
+                category: category,
                 onCommentTap: () => setState(() => _showComments = true),
               ),
               const SizedBox(height: 12),
@@ -215,13 +202,13 @@ class _Banner extends StatelessWidget {
   const _Banner({
     required this.mediaPath,
     required this.bannerColor,
-    required this.icon,
+    required this.category,
     required this.onCommentTap,
   });
 
   final String mediaPath;
   final Color bannerColor;
-  final IconData icon;
+  final Category? category;
   final VoidCallback onCommentTap;
 
   @override
@@ -241,7 +228,8 @@ class _Banner extends StatelessWidget {
                 ? Image.file(file, fit: BoxFit.cover)
                 : Container(
                     color: bannerColor,
-                    child: Icon(icon, size: 64, color: Colors.white),
+                    alignment: Alignment.center,
+                    child: _categoryBadge(),
                   ),
           ),
         ),
@@ -251,6 +239,20 @@ class _Banner extends StatelessWidget {
           child: _CommentButton(onTap: onCommentTap),
         ),
       ],
+    );
+  }
+
+  // category icon, or a generic terrain icon if it's unavailable
+  Widget _categoryBadge() {
+    final category = this.category;
+    const fallback = Icon(Icons.terrain, size: 64, color: Colors.white);
+    if (category == null) return fallback;
+    return Image.asset(
+      category.iconPath,
+      width: 96,
+      height: 96,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => fallback,
     );
   }
 }
@@ -396,7 +398,7 @@ class _CommentsViewState extends State<_CommentsView> {
       _inputController.clear();
       _sending = false;
     });
-    // Drop to the newest comment once it has been laid out.
+    // scroll to the newest comment after layout
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(

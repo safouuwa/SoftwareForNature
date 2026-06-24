@@ -1,9 +1,7 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 
-// template editor
 class ReportTemplateSheet extends StatefulWidget {
   const ReportTemplateSheet({
     super.key,
@@ -112,13 +110,11 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
   @override
   Widget build(BuildContext context) {
     if (_isMobile) {
-      // Bottom-sheet variant
       return Material(
         color: Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         child: Column(
           children: [
-            // Drag handle
             Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 4),
               child: Container(
@@ -139,7 +135,6 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
       );
     }
 
-    // Side-sheet variant (desktop / wide layout).
     final screenWidth = MediaQuery.of(context).size.width;
     final width = math.min(480.0, screenWidth * 0.85);
 
@@ -163,7 +158,6 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
     );
   }
 
-  // header
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
@@ -192,7 +186,6 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
     );
   }
 
-  // form
   Widget _buildBody() {
     return ListView(
       controller: widget.scrollController,
@@ -289,7 +282,6 @@ class _ReportTemplateSheetState extends State<ReportTemplateSheet> {
     );
   }
 
-  // footer
   Widget _buildFooter() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/views/views.dart';
-
 import '../widgets/widgets.dart';
 
 class TopBarView extends StatelessWidget {
@@ -32,23 +31,7 @@ class TopBarView extends StatelessWidget {
               _ManageGroupsButton(),
               _ExportEventsButton(),
               _ManageEventsButton(),
-              Padding(
-              padding: const EdgeInsets.only(right: 12, top: 12),
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ReportView(
-                        controller: mainController,
-                        reportController: context.watch<ReportController>(),
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.description),
-                label: const Text('Generate report'),
-              ),
-            ),
+              _ReportsButton(mainController)
             ],
           ),
         ),
@@ -74,7 +57,7 @@ class _FilterEventsButton extends StatelessWidget {
   }
 }
 
-/// Free-text search box that filters events by title/description as you type.
+// search box that filters events by title/description as you type
 class _SearchField extends StatefulWidget {
   const _SearchField();
 
@@ -117,9 +100,15 @@ class _SearchFieldState extends State<_SearchField> {
           isDense: true,
           hintText: 'Search events…',
           hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF94A3B8)),
-          prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFF8B5CF6)),
-          prefixIconConstraints:
-              const BoxConstraints(minWidth: 36, minHeight: 36),
+          prefixIcon: const Icon(
+            Icons.search,
+            size: 18,
+            color: Color(0xFF8B5CF6),
+          ),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            minHeight: 36,
+          ),
           suffixIcon: hasText
               ? IconButton(
                   icon: const Icon(Icons.close, size: 16),
@@ -166,7 +155,7 @@ class _ManageGroupsButton extends StatelessWidget {
   }
 }
 
-/// Opens the export side sheet; the count reflects the current selection.
+// opens the export side sheet; the count reflects the current selection
 class _ExportEventsButton extends StatelessWidget {
   const _ExportEventsButton();
 
@@ -195,6 +184,30 @@ class _ManageEventsButton extends StatelessWidget {
   }
 }
 
+class _ReportsButton extends StatelessWidget {
+  const _ReportsButton(this.mainController);
+
+  final MainController mainController;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ToolbarButton(
+      icon: Icons.add_chart,
+      label: 'Generate report',
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ReportView(
+              controller: mainController,
+              reportController: context.watch<ReportController>(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _ToolbarButton extends StatelessWidget {
   const _ToolbarButton({
     required this.icon,
@@ -215,7 +228,9 @@ class _ToolbarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     const accent = Color(0xFF8B5CF6);
     final accentColor = enabled ? accent : const Color(0xFFCBD5E1);
-    final labelColor = enabled ? const Color(0xFF475569) : const Color(0xFF94A3B8);
+    final labelColor = enabled
+        ? const Color(0xFF475569)
+        : const Color(0xFF94A3B8);
     return Opacity(
       opacity: enabled ? 1 : 0.6,
       child: GestureDetector(

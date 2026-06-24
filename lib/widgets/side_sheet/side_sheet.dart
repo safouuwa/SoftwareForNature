@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../controllers/main_controller.dart';
 import '../../utilities/app_colors.dart';
 
 void showSideSheet(BuildContext context, Widget child) {
+  // re-provide MainController in the dialog tree; showGeneralDialog routes
+  // don't reliably inherit notifications from the outer tree
+  final ctrl = context.read<MainController>();
   showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close',
     barrierColor: Colors.black26,
     transitionDuration: Duration.zero,
-    pageBuilder: (_, __, ___) => child,
+    pageBuilder: (_, __, ___) => ChangeNotifierProvider<MainController>.value(
+      value: ctrl,
+      child: child,
+    ),
   );
 }
 
@@ -50,8 +58,45 @@ class SideSheetScaffold extends StatelessWidget {
   final Widget header;
   final Widget child;
 
+  // below this width the sheet docks to the bottom instead of the side
+  static const double _compactBreakpoint = 600;
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width < _compactBreakpoint) {
+      // bottom sheet: full width, lifted above the keyboard, height capped
+      final available = media.size.height - media.viewInsets.bottom;
+      return Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Material(
+            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: available * 0.92),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    header,
+                    const Divider(height: 1),
+                    Flexible(child: child),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Align(
       alignment: Alignment.centerRight,
       child: Material(

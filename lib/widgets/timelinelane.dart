@@ -1,8 +1,6 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
-
 import '../models/models.dart';
 
 class _EventTime {
@@ -28,6 +26,8 @@ class TimelineLane extends StatelessWidget {
     required this.minTimelineWidth,
     required this.eventHeight,
     required this.rowBaseHeight,
+    this.labelWidth = 160.0,
+    this.compactLabel = false,
   });
 
   final MainController controller;
@@ -35,10 +35,28 @@ class TimelineLane extends StatelessWidget {
   final double minTimelineWidth;
   final double eventHeight;
   final double rowBaseHeight;
+  final double labelWidth;
+  final bool compactLabel;
 
   static const double _laneHeight = 40.0;
   static const double _collapsedHeight = 48.0;
   static const double _instantWidth = 48.0;
+
+  // category icon, falling back to its first letter if the asset is missing
+  Widget _categoryIcon(BuildContext context, double size) {
+    return Image.asset(
+      category.iconPath,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) => Text(
+        category.name.isNotEmpty
+            ? category.name.characters.first.toUpperCase()
+            : '?',
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+    );
+  }
 
   List<_EventLaneEntry> _buildLanes(List<Event> events) {
     final parsed = <_EventTime>[];
@@ -114,36 +132,54 @@ class TimelineLane extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 160,
+                  width: labelWidth,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compactLabel ? 4 : 12,
+                    ),
                     child: Stack(
                       children: [
-                        IconButton(
-                          alignment: Alignment.topRight,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 24,
-                            minHeight: 24,
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 24,
+                              minHeight: 24,
+                            ),
+                            iconSize: 20,
+                            icon: Icon(
+                              collapsed
+                                  ? Icons.chevron_right
+                                  : Icons.expand_more,
+                            ),
+                            tooltip: collapsed ? 'Expand' : 'Collapse',
+                            onPressed: () {
+                              mainController.toggleCollapsed(category);
+                            },
                           ),
-                          iconSize: 20,
-                          icon: Icon(
-                            collapsed ? Icons.chevron_right : Icons.expand_more,
-                          ),
-                          tooltip: collapsed ? 'Expand' : 'Collapse',
-                          onPressed: () {
-                            mainController.toggleCollapsed(category);
-                          },
                         ),
-                        const SizedBox(width: 4),
                         Center(
-                          child: Text(
-                            category.name,
-                            style: Theme.of(context).textTheme.titleSmall,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: compactLabel
+                              ? Tooltip(
+                                  message: category.name,
+                                  child: _categoryIcon(context, 28),
+                                )
+                              : Text(
+                                  category.name,
+                                  style:
+                                      Theme.of(context).textTheme.titleSmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                         ),
-                        const SizedBox(width: 24),
+                        if (!compactLabel)
+                          Align(
+                            alignment: Alignment.topRight,
+                            child: Tooltip(
+                              message: category.name,
+                              child: _categoryIcon(context, 24),
+                            ),
+                          ),
                         if (controller.categories.first.id != category.id)
                           Align(
                             alignment: Alignment.bottomRight,
@@ -345,7 +381,7 @@ class EventWidget extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(8),
         ),
-        // Painted over the pill without affecting layout, so the ring adds no inset.
+        // painted over the pill so the ring adds no inset
         foregroundDecoration: highlighted
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(8),

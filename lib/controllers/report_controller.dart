@@ -98,7 +98,6 @@ class ReportController extends ChangeNotifier {
       buildSection: buildEventsPerGroupSection,
     ),
 
-    // additional criteria
     ReportCriterion(
       id: 'geographic_spread',
       title: 'Geographic distribution',
@@ -434,7 +433,6 @@ class ReportController extends ChangeNotifier {
   }
 }
 
-//criteria builder classes
 class ReportData {
   ReportData({
     required this.events,

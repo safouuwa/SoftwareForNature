@@ -1,9 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
-
 import 'package:flutter/material.dart';
-
 import '../domain/repositories/category_repository.dart';
 import '../domain/repositories/comment_repository.dart';
 import '../domain/repositories/event_repository.dart';
@@ -38,14 +36,11 @@ class MainController extends ChangeNotifier {
   final UserRepository _userRepo;
   final CommentRepository _commentRepo;
 
-  // TODO: replace with the signed-in user once auth exists.
+  // TODO: use the signed-in user once auth exists
   static const int currentUserId = 1;
 
   List<Event> _events = [];
   List<Event> get events => _visibleEvents;
-
-  /// What the map, timeline and minimap render: not soft-deleted and matching
-  /// the active filters.
   List<Event> get _visibleEvents =>
       _events.where((e) => !e.isDeleted && _passesFilters(e)).toList();
   List<Category> _categories = [];
@@ -66,35 +61,33 @@ class MainController extends ChangeNotifier {
   Future<void> _load() async {
     _loading = true;
     notifyListeners();
-    final (events, categories, tags, groups, users, commentCounts, tagLinks) =
-        await (
-      _eventRepo.getAll(),
-      _categoryRepo.getAll(),
-      _tagRepo.getAll(),
-      _groupRepo.getAll(),
-      _userRepo.getAll(),
-      _commentRepo.countByEvent(),
-      _eventRepo.allTagLinks(),
-    ).wait;
-    _events = events;
-    _categories = categories;
-    _tags = tags;
-    _groups = groups;
-    _users = users;
-    _commentCounts = commentCounts;
-    _eventTagIds = tagLinks;
-    _loading = false;
-    notifyListeners();
+    try {
+      final (events, categories, tags, groups, users, commentCounts, tagLinks) =
+          await (
+        _eventRepo.getAll(),
+        _categoryRepo.getAll(),
+        _tagRepo.getAll(),
+        _groupRepo.getAll(),
+        _userRepo.getAll(),
+        _commentRepo.countByEvent(),
+        _eventRepo.allTagLinks(),
+      ).wait;
+      _events = events;
+      _categories = categories;
+      _tags = tags;
+      _groups = groups;
+      _users = users;
+      _commentCounts = commentCounts;
+      _eventTagIds = tagLinks;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
   }
 
-  // Comment count per event id, kept in sync as comments are added.
   Map<int, int> _commentCounts = {};
-
   int commentCount(Event event) => _commentCounts[event.id] ?? 0;
-
-  // Tag ids per event id, loaded eagerly so filtering needs no async lookup.
   Map<int, Set<int>> _eventTagIds = {};
-
   Duration? _minDuration;
   Duration? _maxDuration;
   Set<int> _filterGroupIds = {};
@@ -107,11 +100,9 @@ class MainController extends ChangeNotifier {
   Set<int> get filterTagIds => _filterTagIds;
   String get searchQuery => _searchQuery;
 
-  // Last event auto-revealed from a single match, to avoid re-navigating.
+  // last event revealed from a single match, so we don't re-navigate to it
   int? _lastSearchRevealId;
 
-  /// Filters events by title/description; jumps the timeline to the result when
-  /// the search narrows to a single event.
   void setSearchQuery(String query) {
     final trimmed = query.trim();
     if (trimmed == _searchQuery) return;
@@ -131,7 +122,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Moves the timeline window to cover [event] and scrolls its lane into view.
+  // move the timeline to cover the event and scroll its lane into view
   void _revealOnTimeline(Event event) {
     var pad = event.enddate.difference(event.startdate) ~/ 10;
     if (pad < const Duration(hours: 1)) pad = const Duration(hours: 1);
@@ -153,8 +144,7 @@ class MainController extends ChangeNotifier {
       _filterGroupIds.isNotEmpty ||
       _filterTagIds.isNotEmpty;
 
-  /// Replaces the active filters. Events must satisfy every set filter (AND);
-  /// within the group and tag filters, any selected value matches (OR).
+  // replace the active filters; filters are AND'd, values within each are OR'd
   void applyFilters({
     Duration? minDuration,
     Duration? maxDuration,
@@ -235,13 +225,12 @@ class MainController extends ChangeNotifier {
   void closeEventDetails() {
     detailsEvent = null;
     highlightedEvent = null;
-    // resetMapView();, should not reset to help mobile viewers look at the location of an event
     notifyListeners();
   }
 
   void dismissEventDetails() => closeEventDetails();
 
-  /// Flips the soft-delete flag on the open event.
+  // toggle the soft-delete flag on the open event
   Future<void> toggleEventDeleted() async {
     final event = detailsEvent;
     if (event == null) return;
@@ -306,7 +295,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Collapse state lives here, not in the lane, which ListView disposes.
+  // kept here, not in the lane, since ListView disposes lanes
   Set<int> collapsedCategories = <int>{};
 
   bool isCollapsed(Category category) =>
@@ -488,7 +477,7 @@ class MainController extends ChangeNotifier {
   final Map<String, int> _clusterEventIndex = {};
   double _zoom = 3.2;
 
-  // Only events currently shown on the timeline are eligible for a pin.
+  // only events shown on the timeline can be pinned
   List<Event> eventsForLocation(LatLng point) => currentEventsInView()
       .where(
         (event) =>
@@ -543,7 +532,7 @@ class MainController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Creates an event; [newTagNames] are created (or reused) before linking.
+  // create an event; new tag names are created or reused first
   Future<void> createEvent(
     Event event, {
     List<int> tagIds = const [],
@@ -592,7 +581,7 @@ class MainController extends ChangeNotifier {
   Future<List<int>> memberIds(int groupId) =>
       _groupRepo.getMemberIds(groupId);
 
-  /// Whether [name] is already taken by another group (case-insensitive).
+  // true if the name is taken by another group (case-insensitive)
   bool isNameTaken(String name, {int? excludeId}) {
     final n = name.trim().toLowerCase();
     return _groups.any(

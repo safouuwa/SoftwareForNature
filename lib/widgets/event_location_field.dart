@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:latlong2/latlong.dart';
-
 import '../utilities/utilities.dart';
 import 'side_sheet/side_sheet.dart';
 
-/// Tap-to-pin map for the event sheet, with a toggle for manual lat/lng entry.
+// tap-to-pin map with a toggle for manual lat/lng entry
 class LocationField extends StatefulWidget {
   const LocationField({
     super.key,
@@ -23,7 +22,7 @@ class LocationField extends StatefulWidget {
 }
 
 class _LocationFieldState extends State<LocationField> {
-  // false → tap-to-pin map, true → manual lat/lng text fields.
+  // false = map, true = manual lat/lng fields
   bool _manual = false;
   late final TextEditingController _latController;
   late final TextEditingController _lngController;
@@ -169,6 +168,7 @@ class _LocationMapState extends State<_LocationMap> {
               urlTemplate: MapConfig.tileUrl,
               subdomains: MapConfig.tileSubdomains,
               userAgentPackageName: MapConfig.userAgentPackageName,
+              tileProvider: MapConfig.tileProvider(),
             ),
             if (value != null)
               fm.MarkerLayer(

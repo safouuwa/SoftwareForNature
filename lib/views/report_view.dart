@@ -1,10 +1,8 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/widgets/widgets.dart';
 
-// main report view
 class ReportSection {
   const ReportSection({
     required this.id,
@@ -50,7 +48,7 @@ class _ReportViewState extends State<ReportView> {
         includedIds: widget.reportController.selectedIds,
       );
 
-  /// Total pages = title page + one page per section.
+  // title page + one page per section
   int get _pageCount => _sections.length + 1;
 
   int get _pageIndex => widget.reportController.pageIndex;
@@ -122,14 +120,12 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  /// top bar
   Widget _buildMobileTopBar() {
     return Container(
       color: const Color(0xFFBDBDBD),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
-          // Back
           MobileToolbarButton(
             icon: Icons.arrow_back,
             color: Colors.white,
@@ -138,7 +134,6 @@ class _ReportViewState extends State<ReportView> {
             tooltip: 'Return',
           ),
           const Spacer(),
-          // Download
           MobileToolbarButton(
             icon: Icons.download,
             color: const Color(0xFF4CAF50),
@@ -147,7 +142,6 @@ class _ReportViewState extends State<ReportView> {
             tooltip: 'Export',
           ),
           const SizedBox(width: 8),
-          // report content
           MobileToolbarButton(
             icon: Icons.calendar_today,
             color: const Color(0xFF8B4513),
@@ -156,7 +150,6 @@ class _ReportViewState extends State<ReportView> {
             tooltip: 'Events info',
           ),
           const SizedBox(width: 8),
-          // Info
           MobileToolbarButton(
             icon: Icons.info_outline,
             color: Colors.black,
@@ -170,7 +163,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  //Export Report
   void _showMobileExportSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -244,7 +236,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  //Report content
   void _showMobileContentsSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -329,7 +320,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  /// Bottom sheet Events info 
   void _showMobileInfoSheet(BuildContext context) {
     final count = widget.controller.currentEventsInView().length;
     final range = widget.controller.baseTimeView;
@@ -394,7 +384,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // topbar
   Widget _buildTopBar() {
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -431,8 +420,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // report content
-
   Widget _buildTableOfContents() {
     return Container(
       margin: const EdgeInsets.all(12),
@@ -443,12 +430,16 @@ class _ReportViewState extends State<ReportView> {
         children: [
           Row(
             children: [
-              const Text(
-                'Report content:',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              const Expanded(
+                child: Text(
+                  'Report content:',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
               ),
-              Spacer(),
-              IconButton(icon: Icon(Icons.edit), onPressed: () => _editReportContent(),)
+              IconButton(
+                icon: const Icon(Icons.edit),
+                onPressed: () => _editReportContent(),
+              ),
             ],
           ),
           const SizedBox(height: 20),
@@ -487,7 +478,7 @@ class _ReportViewState extends State<ReportView> {
     );
     if (chosenIds == null) return;
     widget.reportController.selectedIds = chosenIds;
-    // Keep the current page within range if the report got shorter.
+    // clamp the page in case the report got shorter
     final newPageCount = (widget.reportController.selectedIds.length + 1);
     if (_pageIndex >= newPageCount) {
       widget.reportController.setPageIndex(
@@ -496,8 +487,6 @@ class _ReportViewState extends State<ReportView> {
     }
     widget.reportController.notify();
   }
-
-  // document a4
 
   Widget _buildDocumentArea() {
     return Padding(
@@ -526,7 +515,7 @@ class _ReportViewState extends State<ReportView> {
   }
 
   Widget _buildPage(int index) {
-    // Page 0 is the cover/title page.
+    // page 0 is the cover
     if (index == 0) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -557,8 +546,6 @@ class _ReportViewState extends State<ReportView> {
       ],
     );
   }
-
-  // event panel
 
   Widget _buildEventsPanel() {
     final count = widget.controller.currentEventsInView().length;
@@ -607,7 +594,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // download panel
   Widget _buildExportPanel() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -681,7 +667,6 @@ class _ReportViewState extends State<ReportView> {
     );
   }
 
-  // pages built
   List<ExportPage> _buildExportPages() {
     final sections = _sections;
     final pages = <ExportPage>[
@@ -740,8 +725,7 @@ class _ReportViewState extends State<ReportView> {
     final isPdf = widget.reportController.selectedFormat == '.PDF';
     final ext = isPdf ? 'pdf' : 'docx';
 
-    // Block interaction with a spinner while we render the pages off-screen
-    // (rendering each chart takes a moment).
+    // show a spinner while rendering the pages off-screen (charts are slow)
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -755,7 +739,7 @@ class _ReportViewState extends State<ReportView> {
           ? await ReportExporter.buildPdfBytes(pages)
           : await ReportExporter.buildDocxBytes(pages);
     } catch (error) {
-      navigator.pop(); // dismiss the spinner
+      navigator.pop();
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text('Could not export report: $error')),
@@ -763,8 +747,7 @@ class _ReportViewState extends State<ReportView> {
       return;
     }
 
-    // Dismiss the spinner before opening the Save As dialog so it can't get
-    // stuck behind the native dialog when the user cancels.
+    // close the spinner before the Save As dialog so it can't get stuck behind it
     navigator.pop();
 
     try {
@@ -784,8 +767,6 @@ class _ReportViewState extends State<ReportView> {
       );
     }
   }
-
-  //footer
 
   Widget _buildPageFooter() {
     return Container(
@@ -815,8 +796,6 @@ class _ReportViewState extends State<ReportView> {
       ),
     );
   }
-
-  // helper method
 
   static String _formatDate(DateTime d) {
     final dd = d.day.toString().padLeft(2, '0');

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import '../widgets/widgets.dart';
@@ -17,7 +16,7 @@ class TimelineView extends StatefulWidget {
 class _TimelineViewState extends State<TimelineView> {
   final ScrollController _verticalController = ScrollController();
 
-  // One key per category lane so a selection can be scrolled into view.
+  // one key per lane so we can scroll a selection into view
   final Map<int, GlobalKey> _laneKeys = {};
 
   @override
@@ -33,7 +32,7 @@ class _TimelineViewState extends State<TimelineView> {
     super.dispose();
   }
 
-  // Scrolls the highlighted event's lane into view.
+  // scroll the highlighted event's lane into view
   void _revealSelection() {
     final event = widget.mainController.highlightedEvent;
     if (event == null) return;
@@ -52,7 +51,10 @@ class _TimelineViewState extends State<TimelineView> {
   @override
   Widget build(BuildContext context) {
     final mainController = widget.mainController;
-    const minTimelineWidth = 1200.0;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 600;
+    final minTimelineWidth = isCompact ? 0.0 : 1200.0;
+    final labelWidth = isCompact ? 56.0 : 160.0;
     const eventHeight = 50.0;
     const minimapHeight = 80.0;
     const rowBaseHeight = 150.0;
@@ -137,17 +139,26 @@ class _TimelineViewState extends State<TimelineView> {
               child: Row(
                 children: [
                   Center(
-                    child: ElevatedButton(onPressed: mainController.resetTimelineSettings, child: SingleChildScrollView(
-                      child: Row(
-                        children: [
-                          Icon(Icons.refresh),
-                          SizedBox(width: 8),
-                          Text("Reset"),
-                        ],
-                      ),
-                    )),
+                    child: isCompact
+                        ? IconButton(
+                            onPressed: mainController.resetTimelineSettings,
+                            icon: const Icon(Icons.refresh),
+                            tooltip: 'Reset',
+                          )
+                        : ElevatedButton(
+                            onPressed: mainController.resetTimelineSettings,
+                            child: SingleChildScrollView(
+                              child: Row(
+                                children: const [
+                                  Icon(Icons.refresh),
+                                  SizedBox(width: 8),
+                                  Text("Reset"),
+                                ],
+                              ),
+                            ),
+                          ),
                   ),
-                  const VerticalDivider(width: 40),
+                  VerticalDivider(width: isCompact ? 16 : 40),
                   Expanded(
                     child: TimelineMinimap(
                       controller: mainController,
@@ -166,7 +177,7 @@ class _TimelineViewState extends State<TimelineView> {
                 final ticks = tickSet.ticks;
                 final timelineWidth = math.max(
                   minTimelineWidth,
-                  constraints.maxWidth - 161,
+                  constraints.maxWidth - (labelWidth + 1),
                 );
                 final availableWidth = math.max(0.0, timelineWidth - 24);
                 final segmentWidth = availableWidth / ticks.length;
@@ -175,7 +186,7 @@ class _TimelineViewState extends State<TimelineView> {
                   height: 26,
                   child: Row(
                     children: [
-                      const SizedBox(width: 160),
+                      SizedBox(width: labelWidth),
                       const VerticalDivider(width: 1),
                       Expanded(
                         child: SingleChildScrollView(
@@ -233,6 +244,8 @@ class _TimelineViewState extends State<TimelineView> {
                       controller: mainController,
                       category: category,
                       minTimelineWidth: minTimelineWidth,
+                      labelWidth: labelWidth,
+                      compactLabel: isCompact,
                       eventHeight: eventHeight,
                       rowBaseHeight: rowBaseHeight,
                     );

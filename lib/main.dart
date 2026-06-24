@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
-
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'data/database_helper.dart';
 import 'data/repositories/category_repository_impl.dart';
 import 'data/repositories/comment_repository_impl.dart';
 import 'data/repositories/event_repository_impl.dart';
@@ -10,7 +12,14 @@ import 'data/repositories/tag_repository_impl.dart';
 import 'data/repositories/user_repository_impl.dart';
 import 'views/views.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+  // open the db before rendering so the controller's load doesn't race sqlite init
+  await DatabaseHelper.instance.database;
   runApp(const MainApp());
 }
 
@@ -19,17 +28,29 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: MultiProvider(
-        providers: [ChangeNotifierProvider(create: (_) => MainController(EventRepositoryImpl(),
-        CategoryRepositoryImpl(),
-        TagRepositoryImpl(),
-        GroupRepositoryImpl(),
-        UserRepositoryImpl(),
-        CommentRepositoryImpl())),
-        ChangeNotifierProvider(create: (_) => ReportController(CategoryRepositoryImpl(), GroupRepositoryImpl()))],
-        child: const Scaffold(
-          body: MainView(),)));
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => MainController(
+            EventRepositoryImpl(),
+            CategoryRepositoryImpl(),
+            TagRepositoryImpl(),
+            GroupRepositoryImpl(),
+            UserRepositoryImpl(),
+            CommentRepositoryImpl(),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ReportController(
+            CategoryRepositoryImpl(),
+            GroupRepositoryImpl(),
+          ),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(body: MainView()),
+      ),
+    );
   }
 }

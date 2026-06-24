@@ -1,8 +1,6 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
-
 import '../models/models.dart';
 
 class TimelineMinimap extends StatefulWidget {
