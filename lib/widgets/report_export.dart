@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:archive/archive.dart';
-import 'package:file_saver/file_saver.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:screenshot/screenshot.dart';
@@ -30,13 +31,20 @@ class ReportExporter {
     required String fileName,
     required Uint8List bytes,
     required String ext,
-  }) {
-    return FileSaver.instance.saveAs(
-      name: fileName,
-      bytes: bytes,
-      ext: ext,
-      mimeType: ext == 'pdf' ? MimeType.pdf : MimeType.other,
+  }) async {
+    final typeGroup = XTypeGroup(
+      label: ext.toUpperCase(),
+      extensions: [ext],
     );
+    final location = await getSaveLocation(
+      suggestedName: '$fileName.$ext',
+      acceptedTypeGroups: [typeGroup],
+    );
+    if (location == null) return null;
+    final path = location.path;
+    final fullPath = path.toLowerCase().endsWith('.$ext') ? path : '$path.$ext';
+    await File(fullPath).writeAsBytes(bytes);
+    return fullPath;
   }
 
   // takes a screenshot of each page shown in the report
