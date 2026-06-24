@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/views/views.dart';
-
 import '../widgets/widgets.dart';
 
 class TopBarView extends StatelessWidget {
@@ -58,7 +57,7 @@ class _FilterEventsButton extends StatelessWidget {
   }
 }
 
-/// Free-text search box that filters events by title/description as you type.
+// search box that filters events by title/description as you type
 class _SearchField extends StatefulWidget {
   const _SearchField();
 
@@ -156,7 +155,7 @@ class _ManageGroupsButton extends StatelessWidget {
   }
 }
 
-/// Opens the export side sheet; the count reflects the current selection.
+// opens the export side sheet; the count reflects the current selection
 class _ExportEventsButton extends StatelessWidget {
   const _ExportEventsButton();
 

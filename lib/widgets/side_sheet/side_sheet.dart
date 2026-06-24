@@ -4,10 +4,8 @@ import '../../controllers/main_controller.dart';
 import '../../utilities/app_colors.dart';
 
 void showSideSheet(BuildContext context, Widget child) {
-  // Re-provide MainController inside the dialog's own widget tree so that
-  // Consumer / context.watch inside the sheet receives notifyListeners()
-  // notifications. showGeneralDialog routes in Flutter 3.33+ don't reliably
-  // inherit change-notification callbacks from the outer tree.
+  // re-provide MainController in the dialog tree; showGeneralDialog routes
+  // don't reliably inherit notifications from the outer tree
   final ctrl = context.read<MainController>();
   showGeneralDialog<void>(
     context: context,
@@ -60,16 +58,14 @@ class SideSheetScaffold extends StatelessWidget {
   final Widget header;
   final Widget child;
 
-  /// Below this width the sheet docks to the bottom instead of the side, so it
-  /// behaves like a bottom sheet on phones. Matches the timeline breakpoint.
+  // below this width the sheet docks to the bottom instead of the side
   static const double _compactBreakpoint = 600;
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     if (media.size.width < _compactBreakpoint) {
-      // Bottom sheet: full width, anchored to the bottom, lifted above the
-      // keyboard, and capped so it never fully covers the screen.
+      // bottom sheet: full width, lifted above the keyboard, height capped
       final available = media.size.height - media.viewInsets.bottom;
       return Padding(
         padding: EdgeInsets.only(bottom: media.viewInsets.bottom),

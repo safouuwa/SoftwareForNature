@@ -1,8 +1,6 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
-
 import '../models/models.dart';
 
 class _EventTime {
@@ -44,8 +42,7 @@ class TimelineLane extends StatelessWidget {
   static const double _collapsedHeight = 48.0;
   static const double _instantWidth = 48.0;
 
-  /// The category's PNG icon, falling back to its first letter if the asset
-  /// is missing.
+  // category icon, falling back to its first letter if the asset is missing
   Widget _categoryIcon(BuildContext context, double size) {
     return Image.asset(
       category.iconPath,
@@ -384,7 +381,7 @@ class EventWidget extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(8),
         ),
-        // Painted over the pill without affecting layout, so the ring adds no inset.
+        // painted over the pill so the ring adds no inset
         foregroundDecoration: highlighted
             ? BoxDecoration(
                 borderRadius: BorderRadius.circular(8),

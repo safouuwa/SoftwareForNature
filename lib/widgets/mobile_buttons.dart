@@ -1,8 +1,6 @@
-// ── Shared mobile widget helpers ────────────────────────────────────────────
-
 import 'package:flutter/material.dart';
 
-/// Square icon button used in the mobile top toolbar.
+// square icon button for the mobile toolbar
 class MobileToolbarButton extends StatelessWidget {
   const MobileToolbarButton({
     required this.icon,
@@ -42,7 +40,7 @@ class MobileToolbarButton extends StatelessWidget {
   }
 }
 
-/// Circular black X button used to dismiss mobile bottom sheets.
+// round X button to dismiss mobile bottom sheets
 class MobileCloseButton extends StatelessWidget {
   const MobileCloseButton({required this.onTap});
 

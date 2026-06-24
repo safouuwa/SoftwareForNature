@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:softwarefornature/views/views.dart';
 import 'package:softwarefornature/widgets/widgets.dart';
-
 import 'support/fake_image_http.dart';
 import 'support/test_doubles.dart';
 
@@ -27,10 +26,10 @@ Widget _host(
 }
 
 void main() {
-  // Keep map tile fetches from failing/leaking across tests.
+  // stop map tile fetches from leaking across tests
   useFakeImageNetwork();
 
-  // Desktop-sized surface so the toolbar and report use their wide layouts.
+  // desktop-sized surface so the wide layouts are used
   void useWideSurface(WidgetTester tester) {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
@@ -50,8 +49,7 @@ void main() {
       controller: controller,
       reportController: reportController,
     ));
-    // Let the controllers' async loads finish; avoid pumpAndSettle because the
-    // map keeps scheduling tile work that never fully settles.
+    // let the async loads finish; pumpAndSettle won't work since the map never settles
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -95,10 +93,10 @@ void main() {
     ));
     await tester.pump();
 
-    // Open the dialog, select a group and confirm.
+    // open the dialog, select a group and confirm
     await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();
-    expect(find.text('Filters'), findsWidgets); // dialog title is shown
+    expect(find.text('Filters'), findsWidgets);
 
     await tester.tap(find.text('Volcanology'));
     await tester.pump();
@@ -108,7 +106,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(controller.hasActiveFilters, isTrue);
     expect(controller.filterGroupIds, contains(1));
-    // Only the two Volcanology events remain visible.
+    // only the two Volcanology events remain
     expect(controller.events.map((e) => e.groupId), everyElement(equals(1)));
   });
 
@@ -132,7 +130,7 @@ void main() {
     await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();
 
-    // It is a bottom sheet (not a centered dialog) on phones.
+    // it's a bottom sheet, not a dialog, on phones
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
 
@@ -227,21 +225,21 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(reportController.dispose);
 
-    // Seed event 1 (Vulcanic category) has no media path.
+    // seed event 1 has no media path
     final event = seedEvents.first;
     await tester.pumpWidget(_host(
       EventDetailsPanel(event: event),
       controller: controller,
       reportController: reportController,
     ));
-    await tester.pump(); // let the controller load its reference data
+    await tester.pump();
     await tester.pump();
 
     expect(tester.takeException(), isNull);
     expect(find.text('Etna Lava Flow'), findsWidgets);
     expect(find.text('Vulcanic'), findsWidgets);
 
-    // The banner falls back to the category's own icon asset.
+    // the banner falls back to the category's icon
     final banner = tester.widget<Image>(find.byType(Image));
     expect(banner.image, isA<AssetImage>());
     expect(
@@ -269,7 +267,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Report content:'), findsOneWidget);
 
-    // Major functionality: advance to the next report page.
+    // advance to the next report page
     expect(reportController.pageIndex, 0);
     await tester.tap(find.byTooltip('Next page'));
     await tester.pump();

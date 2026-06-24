@@ -1,8 +1,6 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/event.dart';
 import '../utilities/app_colors.dart';
@@ -26,7 +24,7 @@ class _ExportEventsSideSheet extends StatefulWidget {
 }
 
 class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
-  // Defaults mirror the design: dates, text and comments pre-selected.
+  // dates, text and comments pre-selected by default
   final Set<String> _fields = {
     EventField.title,
     EventField.description,
@@ -70,8 +68,7 @@ class _ExportEventsSideSheetState extends State<_ExportEventsSideSheet> {
 
     if (!mounted) return;
     setState(() => _busy = false);
-    // Close the sheet before the native Save As dialog so it can't get stuck
-    // behind it when the user cancels.
+    // close the sheet before the Save As dialog so it can't get stuck behind it
     navigator.pop();
 
     try {

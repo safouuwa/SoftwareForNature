@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:board_datetime_picker/board_datetime_picker.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
@@ -69,8 +68,7 @@ class TimeRangeSelector extends StatelessWidget {
       return;
     }
 
-    // For preset picks we keep the anchor's time of day; only custom picks
-    // include the chosen time.
+    // presets keep the anchor's time of day; only custom picks use the chosen time
     final next = includeTime
         ? picked
         : DateTime(

@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -22,10 +21,10 @@ const _boardPickerOptions = BoardDateTimeOptions(
   useAmpm: false,
 );
 
-// TODO: replace with the signed-in user once auth exists.
+// TODO: use the signed-in user once auth exists
 const _kPlaceholderCreatorId = 1;
 
-/// Opens the event side sheet; pass [event] to edit, omit to create.
+// open the event side sheet; pass an event to edit, omit to create
 void showEventSideSheet(BuildContext context, {Event? event}) {
   showSideSheet(context, _EventSideSheet(event: event));
 }
@@ -106,7 +105,7 @@ class _EventFormState extends State<_EventForm> {
       _loadTags(ctrl, event.id);
     } else {
       _syncDefaults(ctrl);
-      // If data hasn't loaded yet, wait for it.
+      // wait for the data to load
       if (ctrl.loading) ctrl.addListener(_onControllerChanged);
       _start = DateTime.now();
       _start = DateTime(
@@ -188,8 +187,7 @@ class _EventFormState extends State<_EventForm> {
   Future<void> _pickMedia() async {
     final image = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (image == null) return;
-    // image_picker stores in a temp cache the OS clears, so copy into a
-    // persistent media folder next to the database.
+    // image_picker uses a temp cache the OS clears, so copy it somewhere persistent
     final mediaDir = Directory(p.join(await getDatabasesPath(), 'media'));
     await mediaDir.create(recursive: true);
     final filename =
@@ -598,7 +596,7 @@ class _TagField extends StatelessWidget {
                 )
                 .map(_TagOption.existing)
                 .toList();
-            // Offer "Add <query>" when the typed name isn't already a tag.
+            // offer "Add <query>" when the typed name isn't a tag yet
             if (query.isNotEmpty && !takenNames.contains(lower)) {
               matches.insert(0, _TagOption.create(query));
             }

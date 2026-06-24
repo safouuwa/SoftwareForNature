@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../domain/repositories/group_repository.dart';
 import '../../models/group.dart';
 import '../../models/users_groups.dart';
@@ -24,7 +23,7 @@ class GroupRepositoryImpl implements GroupRepository {
       'name': name,
       'color': color.toARGB32(),
     });
-    // Skip the membership write when there are no members to insert.
+    // nothing to write when there are no members
     if (memberIds.isNotEmpty) {
       await setMembers(id, memberIds);
     }

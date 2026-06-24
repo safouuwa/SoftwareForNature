@@ -1,13 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-
 import 'package:file_selector/file_selector.dart';
-
 import '../controllers/controllers.dart';
 import '../models/event.dart';
 
-/// A property of an event that can be included in an export.
+// an event field that can be included in an export
 class EventField {
   const EventField._();
 
@@ -20,7 +18,7 @@ class EventField {
   static const String creationDate = 'creationDate';
   static const String comments = 'comments';
 
-  /// Declaration order, which also fixes the export column order.
+  // declaration order, which also sets the export column order
   static const List<String> values = [
     title,
     description,
@@ -64,15 +62,15 @@ class ExportFormat {
 class EventExporter {
   const EventExporter._();
 
-  /// Builds the chosen file from [events] using only the selected [fields].
-  /// This is the slow part (it fetches comments), so run it before the dialog.
+  // build the file from the selected events and fields
+  // slow (fetches comments), so run it before showing the dialog
   static Future<Uint8List> build({
     required List<Event> events,
     required Set<String> fields,
     required String format,
     required MainController controller,
   }) async {
-    // Keep a stable column order matching the declaration order.
+    // keep columns in declaration order
     final ordered =
         EventField.values.where(fields.contains).toList(growable: false);
 
@@ -90,7 +88,7 @@ class EventExporter {
         : _buildCsv(ordered, rows);
   }
 
-  /// Shows a Save As dialog; returns the saved path, or null if cancelled.
+  // show a Save As dialog; returns the path, or null if cancelled
   static Future<String?> save({
     required Uint8List bytes,
     required String format,
@@ -164,13 +162,13 @@ class EventExporter {
     return Uint8List.fromList(utf8.encode(buffer.toString()));
   }
 
-  // Comments arrive as a list; flatten them to a single cell.
+  // flatten list values (comments) into one cell
   static String _csvValue(Object? value) {
     if (value is List) return value.join('; ');
     return value?.toString() ?? '';
   }
 
-  // Quote a CSV cell and escape embedded quotes per RFC 4180.
+  // quote a cell and escape embedded quotes (RFC 4180)
   static String _csvCell(String value) {
     final escaped = value.replaceAll('"', '""');
     return '"$escaped"';

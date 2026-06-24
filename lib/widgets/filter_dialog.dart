@@ -1,19 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
 import '../controllers/controllers.dart';
 import '../models/models.dart';
 import '../utilities/app_colors.dart';
 
-/// Below this width the filters appear as a bottom sheet instead of a centered
-/// dialog, so they behave like a drawer on phones. Matches the side-sheet and
-/// timeline breakpoint.
+// below this width the filters show as a bottom sheet instead of a dialog
 const double _kCompactBreakpoint = 600;
 
-/// Opens the event filters; Confirm applies the chosen filters. On phones it
-/// slides up from the bottom as a sheet, on wider screens it is a centered
-/// dialog.
+// open the event filters: a bottom sheet on phones, a centered dialog otherwise
 Future<void> showFilterDialog(BuildContext context) {
   final controller = context.read<MainController>();
   if (MediaQuery.of(context).size.width < _kCompactBreakpoint) {
@@ -26,8 +21,7 @@ Future<void> showFilterDialog(BuildContext context) {
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetContext) {
-        // Lift above the keyboard and cap the height so it never fully covers
-        // the screen.
+        // lift above the keyboard and cap the height
         final media = MediaQuery.of(sheetContext);
         return Padding(
           padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
@@ -51,8 +45,7 @@ class _FilterDialog extends StatefulWidget {
 
   final MainController controller;
 
-  /// When true the content is rendered bare (for [showModalBottomSheet]);
-  /// otherwise it is wrapped in a centered [Dialog].
+  // when true, render bare for a bottom sheet instead of wrapping in a dialog
   final bool asBottomSheet;
 
   @override
@@ -132,15 +125,14 @@ class _FilterDialogState extends State<_FilterDialog> {
   @override
   Widget build(BuildContext context) {
     if (widget.asBottomSheet) {
-      // Bottom sheet: stack the rows and let the content drive the height.
+      // bottom sheet: stack the rows, let content drive the height
       return SafeArea(
         top: false,
         child: SingleChildScrollView(child: _content(narrow: true)),
       );
     }
 
-    // Below the compact breakpoint there isn't room for the label column or the
-    // side-by-side duration fields, so stack the rows vertically instead.
+    // narrow screens don't fit the label column or side-by-side fields, so stack
     final narrow = MediaQuery.of(context).size.width < _kCompactBreakpoint;
     return Dialog(
       backgroundColor: Colors.white,
@@ -305,8 +297,7 @@ class _FilterDialogState extends State<_FilterDialog> {
       onTap: _confirm,
     );
 
-    // Reset stays on the left; Cancel/Confirm group on the right and wrap to a
-    // new line together if the row can't fit them.
+    // Reset on the left; Cancel/Confirm on the right, wrapping together if needed
     return Row(
       children: [
         reset,
@@ -334,8 +325,7 @@ class _FilterRow extends StatelessWidget {
   final String label;
   final Widget child;
 
-  /// When true the label sits above the content instead of in a fixed-width
-  /// left column, so narrow screens don't overflow horizontally.
+  // when true the label sits above the content instead of in a left column
   final bool stacked;
 
   Widget _label() {
@@ -418,8 +408,7 @@ class _DurationField extends StatelessWidget {
   }
 }
 
-/// Forces input into a strict `HH:MM` shape: digits only, an auto-inserted
-/// colon after the hours, and minutes capped at 59.
+// force input into HH:MM: digits only, auto colon, minutes capped at 59
 class _HhmmInputFormatter extends TextInputFormatter {
   const _HhmmInputFormatter();
 

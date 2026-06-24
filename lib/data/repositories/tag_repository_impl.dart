@@ -1,5 +1,4 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-
 import '../../domain/repositories/tag_repository.dart';
 import '../../models/tag.dart';
 import '../database_helper.dart';
@@ -21,7 +20,7 @@ class TagRepositoryImpl implements TagRepository {
       conflictAlgorithm: ConflictAlgorithm.ignore,
     );
     if (id != 0) return Tag(id: id, name: name);
-    // Name already existed (UNIQUE conflict) — fetch the existing row.
+    // name already exists (UNIQUE conflict), fetch the existing row
     final rows =
         await db.query('tags', where: 'name = ?', whereArgs: [name], limit: 1);
     return Tag.fromMap(rows.first);

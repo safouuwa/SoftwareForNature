@@ -1,10 +1,8 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-
 import 'data/database_helper.dart';
 import 'data/repositories/category_repository_impl.dart';
 import 'data/repositories/comment_repository_impl.dart';
@@ -20,8 +18,7 @@ void main() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
-  // Open (and seed on first launch) the database before the app renders so
-  // that MainController._load() never races with SQLite initialization.
+  // open the db before rendering so the controller's load doesn't race sqlite init
   await DatabaseHelper.instance.database;
   runApp(const MainApp());
 }

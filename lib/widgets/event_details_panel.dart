@@ -31,7 +31,7 @@ class _EventDetailsPanelState extends State<EventDetailsPanel> {
   @override
   void didUpdateWidget(EventDetailsPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A different event was selected — fall back to its details.
+    // a different event was selected, fall back to its details
     if (oldWidget.event.id != widget.event.id) _showComments = false;
   }
 
@@ -242,8 +242,7 @@ class _Banner extends StatelessWidget {
     );
   }
 
-  /// The event's category icon, or a generic terrain icon when the category or
-  /// its asset is unavailable.
+  // category icon, or a generic terrain icon if it's unavailable
   Widget _categoryBadge() {
     final category = this.category;
     const fallback = Icon(Icons.terrain, size: 64, color: Colors.white);
@@ -399,7 +398,7 @@ class _CommentsViewState extends State<_CommentsView> {
       _inputController.clear();
       _sending = false;
     });
-    // Drop to the newest comment once it has been laid out.
+    // scroll to the newest comment after layout
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(

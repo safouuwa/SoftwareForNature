@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:softwarefornature/controllers/controllers.dart';
 import '../widgets/widgets.dart';
@@ -17,7 +16,7 @@ class TimelineView extends StatefulWidget {
 class _TimelineViewState extends State<TimelineView> {
   final ScrollController _verticalController = ScrollController();
 
-  // One key per category lane so a selection can be scrolled into view.
+  // one key per lane so we can scroll a selection into view
   final Map<int, GlobalKey> _laneKeys = {};
 
   @override
@@ -33,7 +32,7 @@ class _TimelineViewState extends State<TimelineView> {
     super.dispose();
   }
 
-  // Scrolls the highlighted event's lane into view.
+  // scroll the highlighted event's lane into view
   void _revealSelection() {
     final event = widget.mainController.highlightedEvent;
     if (event == null) return;

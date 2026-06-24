@@ -234,7 +234,7 @@ class MockSeed {
         'lat': '38.30', 'lng': '142.37',
       },
     ]) {
-      // Seed a creation date so exports have something sensible to show.
+      // give exports a creation date to show
       e.putIfAbsent('created_at', () => e['startdate']!);
       await db.insert('events', e);
     }

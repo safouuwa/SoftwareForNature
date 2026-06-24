@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:archive/archive.dart';
 import 'package:file_saver/file_saver.dart';
@@ -163,7 +162,7 @@ class ReportExporter {
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
         '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>',
       );
-      // Page break between pages (but not after the last one).
+      // page break between pages, but not after the last
       if (i < pages.length - 1) {
         body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
       }
@@ -182,7 +181,7 @@ class ReportExporter {
   }
 }
 
-// page to render into the exported document
+// one page to render into the export
 class ExportPage {
   const ExportPage({
     required this.child,

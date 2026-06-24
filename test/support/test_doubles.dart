@@ -78,7 +78,7 @@ final List<Event> seedEvents = [
   ),
 ];
 
-// Event 1 is tagged "urgent" so tag-based filters have something to match.
+// event 1 is tagged "urgent" so tag filters have something to match
 final Map<int, Set<int>> seedTagLinks = {
   1: {1},
 };
