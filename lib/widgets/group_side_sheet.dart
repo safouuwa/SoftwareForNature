@@ -315,7 +315,7 @@ class _GroupForm extends StatelessWidget {
                 TextField(
                   controller: nameController,
                   autofocus: true,
-                  maxLength: 15,
+                  maxLength:30,
                   textCapitalization: TextCapitalization.words,
                   onChanged: (_) => onNameChanged(),
                   decoration:
